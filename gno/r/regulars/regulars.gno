@@ -1,6 +1,10 @@
 // Package regulars is the tavern wall: only people who have checked in at
-// a Doorlist event can write on it. It shows how another realm uses
-// Doorlist attendance as a permission, in a few lines.
+// a Doorlist event run by a host the wall trusts can write on it. It shows
+// how another realm uses Doorlist attendance as a permission.
+//
+// Anyone can host a Doorlist event and admit their friends, so a badge is
+// worth what its host is worth. The wall counts events owned by the hosts
+// on its list; the deployer starts the list and can add more.
 package regulars
 
 import (
@@ -12,7 +16,12 @@ import (
 	"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorlist"
 )
 
+// admin manages the list of trusted hosts. Deploying under another
+// namespace replaces this address with the deployer's.
+const admin address = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
+
 const (
+	maxHosts = 20
 	maxNote  = 280
 	maxNotes = 500 // the oldest notes fall off the wall
 	showLast = 50
@@ -25,14 +34,42 @@ type note struct {
 	visits int // Doorlist check-ins when the note was written
 }
 
-var notes []note
+var (
+	notes   []note
+	trusted = []address{admin}
+)
+
+// TrustHost adds a host whose events count.
+func TrustHost(cur realm, host address) {
+	if cur.Previous().Address() != admin {
+		panic("admin only")
+	}
+	if !host.IsValid() || len(trusted) >= maxHosts {
+		panic("invalid host or list full")
+	}
+	for _, h := range trusted {
+		if h == host {
+			return
+		}
+	}
+	trusted = append(trusted, host)
+}
+
+// Visits counts addr's check-ins at events of trusted hosts.
+func Visits(addr address) int {
+	n := 0
+	for _, h := range trusted {
+		n += doorlist.AttendedHostedBy(addr, h)
+	}
+	return n
+}
 
 // Sign writes a note on the wall. It needs at least one Doorlist check-in.
 func Sign(cur realm, text string) {
 	author := cur.Previous().Address()
-	visits := doorlist.AttendanceCount(author)
+	visits := Visits(author)
 	if visits == 0 {
-		panic("regulars only: check in at a Doorlist event first")
+		panic("regulars only: check in at a Doorlist event of a trusted host first")
 	}
 	text = strings.Join(strings.Fields(text), " ")
 	if text == "" || len(text) > maxNote {
@@ -48,7 +85,15 @@ func Sign(cur realm, text string) {
 func Render(path string) string {
 	var b strings.Builder
 	b.WriteString("# The regulars' wall\n\n")
-	b.WriteString("Only people who checked in at a [Doorlist](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorlist) event can write here. ")
+	b.WriteString("Only people who checked in at a [Doorlist](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorlist) event of a trusted host can write here (")
+	for i, h := range trusted {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		s := h.String()
+		b.WriteString(s[:8] + "…" + s[len(s)-4:])
+	}
+	b.WriteString("). ")
 	b.WriteString("[Sign the wall](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/regulars$help&func=Sign)\n\n")
 	if len(notes) == 0 {
 		b.WriteString("*The wall is still clean.*\n")

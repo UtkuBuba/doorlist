@@ -32,6 +32,7 @@ const realmAddrPath = "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorl
 
 func reset() {
 	events = avl.Tree{}
+	byEnd = avl.Tree{}
 	badges = avl.Tree{}
 	holdings = avl.Tree{}
 	lastID = 0
@@ -297,7 +298,7 @@ func TestDoorCheckIn(cur realm, t *testing.T) {
 	testing.SetRealm(user(alice))
 	testing.SetOriginSend(nil)
 	uassert.AbortsWithMessage(t, cur, "doorcode: wrong or expired door code", func(cur realm) { CheckIn(cur, id, code(1)) })
-	uassert.AbortsWithMessage(t, cur, "doorcode: wrong or expired door code", func(cur realm) { CheckIn(cur, id, code(4)) })
+	uassert.AbortsWithMessage(t, cur, "doorcode: wrong or expired door code", func(cur realm) { CheckIn(cur, id, code(5)) })
 	uassert.Equal(t, 1, CheckIn(cross(cur), id, strings.ToUpper(code(3))))
 	uassert.AbortsWithMessage(t, cur, "you are already in", func(cur realm) { CheckIn(cur, id, code(3)) })
 
@@ -318,10 +319,10 @@ func TestDoorCheckIn(cur realm, t *testing.T) {
 	uassert.Equal(t, 1, AttendanceCount(alice))
 	uassert.Equal(t, 1, len(EventsAttended(bob)))
 
-	// admitted guests' money is the owner's straight away
+	// the owner is paid only once the event is over
 	testing.SetRealm(user(host))
 	testing.SetOriginSend(nil)
-	uassert.Equal(t, int64(2_000_000), Withdraw(cross(cur), id))
+	uassert.AbortsWithMessage(t, cur, "nothing to withdraw", func(cur realm) { Withdraw(cur, id) })
 	uassert.AbortsWithMessage(t, cur, "guests are already inside", func(cur realm) { CancelEvent(cur, id, "") })
 	uassert.AbortsWithMessage(t, cur, "already admitted", func(cur realm) { Admit(cur, id, alice) })
 
@@ -331,6 +332,10 @@ func TestDoorCheckIn(cur realm, t *testing.T) {
 	testing.SetOriginSend(ugnot(1_000_000))
 	fund(1_000_000)
 	uassert.AbortsWithMessage(t, cur, "the event has started", func(cur realm) { GetTicket(cur, id) })
+
+	testing.SetRealm(user(host))
+	testing.SetOriginSend(nil)
+	uassert.Equal(t, int64(2_000_000), Withdraw(cross(cur), id))
 }
 
 func TestCoHostsAndAdmitByHand(cur realm, t *testing.T) {
@@ -353,17 +358,33 @@ func TestCoHostsAndAdmitByHand(cur realm, t *testing.T) {
 
 	testing.SetRealm(user(cohst))
 	testing.SetOriginSend(nil)
-	uassert.AbortsWithMessage(t, cur, "too early to admit guests", func(cur realm) { Admit(cur, id, alice) })
+	uassert.AbortsWithMessage(t, cur, "hosts can admit by hand from 30 minutes before the start", func(cur realm) { Admit(cur, id, alice) })
 	AddSpeaker(cross(cur), id, "Ada", "Writing realms that other realms import", alice)
 	uassert.AbortsWithMessage(t, cur, "only the event owner can do this", func(cur realm) { CancelEvent(cur, id, "") })
 
-	at(eventStart().Add(-time.Hour))
+	at(eventStart().Add(-20 * time.Minute))
 	testing.SetRealm(user(cohst))
 	testing.SetOriginSend(nil)
 	uassert.AbortsWithMessage(t, cur, "no ticket for this guest", func(cur realm) { Admit(cur, id, bob) })
+	uassert.AbortsWithMessage(t, cur, "hosts cannot admit themselves", func(cur realm) { Admit(cur, id, cohst) })
 	Admit(cross(cur), id, alice)
 	uassert.True(t, HasAttended(id, alice))
-	uassert.Equal(t, cohst.String(), getEvent(id).ticket(alice).AdmittedBy)
+	uassert.Equal(t, cohst.String(), AdmittedBy(id, alice))
+	uassert.True(t, strings.Contains(Render("event/1"), "1 checked in (1 by hand)"))
+
+	// trust is per host: alice attended one event owned by host, none by bob
+	uassert.Equal(t, 1, AttendedHostedBy(alice, host))
+	uassert.Equal(t, 0, AttendedHostedBy(alice, bob))
+	uassert.Equal(t, host, EventOwner(id))
+
+	// a host can take an admission back; the badge goes with it
+	Revoke(cross(cur), id, alice)
+	uassert.False(t, HasAttended(id, alice))
+	uassert.Equal(t, 0, AttendanceCount(alice))
+	uassert.Equal(t, int(Active), int(getEvent(id).ticket(alice).Status))
+	uassert.AbortsWithMessage(t, cur, "this guest is not admitted", func(cur realm) { Revoke(cur, id, alice) })
+	Admit(cross(cur), id, alice)
+	uassert.Equal(t, 1, AttendanceCount(alice))
 
 	testing.SetRealm(user(host))
 	testing.SetOriginSend(nil)
@@ -402,6 +423,15 @@ func TestRenderPages(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(home, "1.5\u00a0GNOT"))
 	uassert.False(t, strings.Contains(home, "](javascript:"), "title must be sanitized")
 
+	// a pipe in a title must not add table cells
+	testing.SetRealm(user(bob))
+	testing.SetOriginSend(nil)
+	CreateEvent(cross(cur), "Party | x | 99 of 99 left | free", "", start, 60, 5, 5_000_000, "")
+	home = Render("")
+	uassert.True(t, strings.Contains(home, "Party \\| x"), home)
+	testing.SetRealm(user(host))
+	testing.SetOriginSend(nil)
+
 	page := Render("event/1")
 	uassert.True(t, strings.Contains(page, "Wednesday 16 December 2026, 18:30–20:30 (UTC+01:00)"), page)
 	uassert.True(t, strings.Contains(page, "doorlist$help&func=GetTicket&.send=1500000ugnot&eventID=1"), page)
@@ -420,7 +450,7 @@ func TestRenderPages(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(upage, "| ticket |"), upage)
 
 	// a badge appears after check-in
-	at(eventStart().Add(-time.Hour))
+	at(eventStart().Add(-20 * time.Minute))
 	testing.SetRealm(user(host))
 	testing.SetOriginSend(nil)
 	Admit(cross(cur), id, alice)

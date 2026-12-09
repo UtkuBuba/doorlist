@@ -72,5 +72,5 @@ call guest CheckIn "$ID" "$CODE" | grep -m1 -o "you are already in" || true
 echo "== results"
 echo "HasAttended: $(query "HasAttended($ID, address(\"$GUEST\"))")"
 echo "Stats: $(query "Stats($ID)" | tr '\n' ' ')"
-echo "Withdraw (owner gets the admitted guest's ticket):"
-call test1 Withdraw "$ID"
+echo "== the owner is paid only after the event ends:"
+call test1 Withdraw "$ID" | grep -m1 -o "nothing to withdraw" || true

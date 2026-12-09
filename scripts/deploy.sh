@@ -15,6 +15,8 @@ KEY=${1:?usage: scripts/deploy.sh <gnokey key name> [onyx|mainnet]}
 NET=${2:-onyx}
 GNO=${GNO:-gno}
 GNOKEY=${GNOKEY:-gnokey}
+abs() { case $1 in */*) echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")" ;; *) echo "$1" ;; esac; }
+GNO=$(abs "$GNO"); GNOKEY=$(abs "$GNOKEY")
 case $NET in
   onyx)    CHAIN=onyx-1;    RPC=https://rpc.onyx.testnets.gno.land:443; WEB=https://onyx.testnets.gno.land ;;
   mainnet) CHAIN=gnoland-1; RPC=https://rpc.gno.land:443;               WEB=https://gno.land ;;

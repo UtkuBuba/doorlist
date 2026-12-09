@@ -96,8 +96,10 @@ func (d *Door) SlotAt(now time.Time) int {
 	return int(now.Sub(d.opens) / (time.Duration(d.slot) * time.Second))
 }
 
-// Check accepts the code of the current slot or of the slot before it, and
-// moves the checkpoint forward. It returns the slot the code belongs to.
+// Check accepts the code of the current slot, of the slot before it (block
+// time lags behind) or of the slot after it (a door screen clock running a
+// little fast), and moves the checkpoint forward. It returns the slot the
+// code belongs to.
 func (d *Door) Check(codeHex string, now time.Time) (int, error) {
 	if now.Before(d.opens) {
 		return -1, ErrNotOpen
@@ -110,8 +112,8 @@ func (d *Door) Check(codeHex string, now time.Time) (int, error) {
 	if err != nil || len(code) != CodeBytes {
 		return -1, ErrBadCode
 	}
-	for _, j := range []int{cur, cur - 1} {
-		if j < 0 {
+	for _, j := range []int{cur, cur - 1, cur + 1} {
+		if j < 0 || j >= d.slots {
 			continue
 		}
 		switch {

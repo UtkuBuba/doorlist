@@ -22,7 +22,7 @@ const DoorScreenURL = "https://utkububa.github.io/doorlist/door.html"
 var router *mux.Router
 
 const (
-	homeScan  = 200 // newest events the home page looks at
+	homeScan  = 50  // events listed as coming up, and newest events scanned for "Recently"
 	guestRows = 300 // rows on a guest list page
 )
 
@@ -53,19 +53,21 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("that other realms can read.\n\n")
 	b.WriteString("[Host an event](" + link(":host") + ") · [Your badges](" + link(":u/YOUR_ADDRESS") + ") (put your address in the URL)\n\n")
 
-	// Look at the newest events only, so the page costs the same however
-	// many events the realm has seen.
+	// Events that have not ended, soonest end first, from an index kept by
+	// end time; and the ten newest events that are over.
 	var upcoming, past []*Event
+	byEnd.Iterate(key(int(now.Unix())), "", func(_ string, v any) bool {
+		upcoming = append(upcoming, v.(*Event))
+		return len(upcoming) >= homeScan
+	})
 	seen := 0
 	events.ReverseIterate("", "", func(_ string, v any) bool {
 		e := v.(*Event)
-		if now.Before(e.End) && !e.Cancelled {
-			upcoming = append(upcoming, e)
-		} else if len(past) < 10 {
+		if !now.Before(e.End) || e.Cancelled {
 			past = append(past, e)
 		}
 		seen++
-		return seen >= homeScan || (len(upcoming) >= 50 && len(past) >= 10)
+		return len(past) >= 10 || seen >= homeScan
 	})
 	sortByStart(upcoming) // soonest first
 
@@ -75,7 +77,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	} else {
 		b.WriteString("| When | Event | Where | Seats | Ticket |\n|---|---|---|---|---|\n")
 		for _, e := range upcoming {
-			b.WriteString("| " + shortWhen(e.Start) + " | [" + inline(e.Title) + "](" + link(":event/"+strconv.Itoa(e.ID)) + ") | " +
+			b.WriteString("| " + shortWhen(e.Start) + " | [" + cell(e.Title) + "](" + link(":event/"+strconv.Itoa(e.ID)) + ") | " +
 				cell(e.Venue) + " | " + seatsLeft(e) + " | " + priceText(e.Price) + " |\n")
 		}
 		b.WriteString("\n")
@@ -91,8 +93,8 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("---\n\nFor builders: `import \"" + realmPath() + "\"` and call `HasAttended(eventID, addr)` or `AttendanceCount(addr)` ")
-	b.WriteString("to open doors in your own realm. The QR codes on these pages are drawn on chain by [`qrcode`](" + pkgLink("qrcode") + ").\n")
+	b.WriteString("---\n\nFor builders: `import \"" + realmPath() + "\"` and call `HasAttended(eventID, addr)` or `AttendedHostedBy(addr, host)` ")
+	b.WriteString("to open doors in your own realm (anyone can host, so count the hosts you trust). The QR codes on these pages are drawn on chain by [`qrcode`](" + pkgLink("qrcode") + ").\n")
 	res.Write(b.String())
 }
 
@@ -118,6 +120,9 @@ func renderEvent(res *mux.ResponseWriter, req *mux.Request) {
 	}
 	if e.admitted > 0 {
 		b.WriteString(" · " + strconv.Itoa(e.admitted) + " checked in")
+		if e.byHand > 0 {
+			b.WriteString(" (" + strconv.Itoa(e.byHand) + " by hand)")
+		}
 	}
 	b.WriteString("  \n**Ticket** " + priceText(e.Price) + "\n\n")
 
@@ -276,7 +281,7 @@ func renderUser(res *mux.ResponseWriter, req *mux.Request) {
 			if e.Cancelled && t.Status != Refunded && t.Status != Returned {
 				status += " · event cancelled"
 			}
-			b.WriteString("| [" + inline(e.Title) + "](" + link(":event/"+strconv.Itoa(e.ID)) + ") | " + shortWhen(e.Start) + " | " + status + " |\n")
+			b.WriteString("| [" + cell(e.Title) + "](" + link(":event/"+strconv.Itoa(e.ID)) + ") | " + shortWhen(e.Start) + " | " + status + " |\n")
 		}
 	}
 	res.Write(b.String())

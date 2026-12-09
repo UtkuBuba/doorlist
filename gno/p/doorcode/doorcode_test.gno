@@ -77,7 +77,10 @@ func TestExpiredAndFutureCodes(t *testing.T) {
 		t.Errorf("a code two slots old must fail, got %v", err)
 	}
 	if _, err := d.Check(CodeAt(seed, 120, 6), at(4, 0)); err != ErrBadCode {
-		t.Errorf("a future code must fail, got %v", err)
+		t.Errorf("a code two slots ahead must fail, got %v", err)
+	}
+	if slot, err := d.Check(CodeAt(seed, 120, 5), at(4, 50)); err != nil || slot != 5 {
+		t.Errorf("a screen one slot ahead must work, got %d %v", slot, err)
 	}
 	if _, err := d.Check("not hex", at(4, 0)); err != ErrBadCode {
 		t.Errorf("garbage must fail, got %v", err)

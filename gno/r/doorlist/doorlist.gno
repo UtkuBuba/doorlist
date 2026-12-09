@@ -36,7 +36,9 @@ const (
 	maxWaitlist    = 1000
 	maxDuration    = 14 * 24 * 60 // minutes
 	maxPrice       = 1_000_000_000_000_000
-	doorEarly      = 3 * time.Hour // a door may open this long before the start
+	doorEarly      = 3 * time.Hour    // a door may open this long before the start
+	handEarly      = 30 * time.Minute // hosts may admit by hand this long before the start
+	extraHolders   = 100              // addresses beyond capacity+waitlist that may ever hold a ticket
 	denom          = "ugnot"
 )
 
@@ -108,6 +110,7 @@ type Event struct {
 	waitlist []address // holders in waitlist order
 	seats    int       // Active + Admitted
 	admitted int
+	byHand   int // admitted by a host rather than with a door code
 	door     *doorcode.Door
 
 	// ugnot accounting; the realm holds paidActive + paidWaitlist +
@@ -120,6 +123,7 @@ type Event struct {
 
 var (
 	events   avl.Tree // padded id -> *Event
+	byEnd    avl.Tree // padded end unix + id -> *Event, for "coming up"
 	lastID   int
 	badges   avl.Tree // address -> *[]int, event ids attended
 	holdings avl.Tree // address -> *[]int, event ids with a ticket
@@ -160,6 +164,7 @@ func CreateEvent(cur realm, title, venue, start string, durationMinutes, capacit
 	lastID++
 	e.ID = lastID
 	events.Set(key(e.ID), e)
+	byEnd.Set(endKey(e), e)
 	chain.Emit("EventCreated", "id", strconv.Itoa(e.ID), "owner", owner.String())
 	return e.ID
 }
@@ -245,6 +250,7 @@ func CancelEvent(cur realm, eventID int, note string) {
 	e.Cancelled = true
 	e.CancelNote = clean(note, 200)
 	e.door = nil
+	byEnd.Remove(endKey(e))
 	chain.Emit("EventCancelled", "id", strconv.Itoa(e.ID))
 }
 
@@ -262,6 +268,9 @@ func OpenDoor(cur realm, eventID int, anchor string, opensUnix, slotSeconds int6
 	if opens.Before(time.Now().Add(-10 * time.Minute)) {
 		panic("opensUnix is in the past; is the door screen's clock right?")
 	}
+	if !opens.Before(e.End) {
+		panic("the door must open before the event ends")
+	}
 	d, err := doorcode.New(strings.ToLower(strings.TrimSpace(anchor)), opens, slotSeconds, slots)
 	if err != nil {
 		panic(err.Error())
@@ -277,20 +286,50 @@ func CloseDoor(cur realm, eventID int) {
 	e.door = nil
 }
 
-// Admit checks a guest in by hand, for someone without a phone.
+// Admit checks a guest in by hand, for someone without a phone, from 30
+// minutes before the start. The guest list shows who was admitted by hand.
 func Admit(cur realm, eventID int, guest address) {
 	host := cur.Previous().Address()
 	e := mustEvent(eventID)
 	e.mustBeHost(host)
 	e.mustBeLive()
-	if time.Now().Before(e.Start.Add(-doorEarly)) {
-		panic("too early to admit guests")
+	if time.Now().Before(e.Start.Add(-handEarly)) {
+		panic("hosts can admit by hand from 30 minutes before the start")
+	}
+	if guest == host {
+		panic("hosts cannot admit themselves")
 	}
 	e.admit(guest, host.String())
+	e.byHand++
 }
 
-// Withdraw sends the owner what the event has earned: tickets of admitted
-// guests at any time, and the rest once the event is over.
+// Revoke takes back an admission before the event ends, for example when
+// more people checked in than came through the door. The guest keeps the
+// ticket, loses the badge, and may check in again.
+func Revoke(cur realm, eventID int, guest address) {
+	e := mustEvent(eventID)
+	e.mustBeHost(cur.Previous().Address())
+	e.mustBeLive()
+	t := e.ticket(guest)
+	if t == nil || t.Status != Admitted {
+		panic("this guest is not admitted")
+	}
+	if t.AdmittedBy != "door" {
+		e.byHand--
+	}
+	t.Status = Active
+	t.AdmittedAt = time.Time{}
+	t.AdmittedBy = ""
+	e.admitted--
+	e.paidAdmitted -= t.Paid
+	e.paidActive += t.Paid
+	removeFrom(&badges, guest, e.ID)
+	chain.Emit("Revoked", "id", strconv.Itoa(e.ID), "guest", guest.String())
+}
+
+// Withdraw sends the owner what the event has earned, once it is over. Until
+// then guests' money stays in the realm, so an owner cannot admit a few
+// people early, take the money and walk away.
 func Withdraw(cur realm, eventID int) int64 {
 	owner := cur.Previous().Address()
 	e := mustEvent(eventID)
@@ -349,6 +388,9 @@ func GetTicket(cur realm, eventID int) Status {
 		TakenAt: time.Now(),
 	}
 	if e.ticket(holder) == nil {
+		if len(e.order) >= e.Capacity+maxWaitlist+extraHolders {
+			panic("too many people have held tickets for this event")
+		}
 		e.order = append(e.order, holder)
 		addTo(&holdings, holder, e.ID)
 	} else {
@@ -451,9 +493,47 @@ func HasAttended(eventID int, addr address) bool {
 	return t != nil && t.Status == Admitted
 }
 
-// AttendanceCount is the number of events addr has been admitted to.
+// AttendanceCount is the number of events addr has been admitted to,
+// whoever hosted them. Anyone can host an event and admit friends, so a
+// realm that gives something away should count only hosts it trusts, with
+// AttendedHostedBy.
 func AttendanceCount(addr address) int {
 	return len(listOf(&badges, addr))
+}
+
+// AttendedHostedBy is the number of events owned by host that addr has been
+// admitted to.
+func AttendedHostedBy(addr, host address) int {
+	n := 0
+	for _, id := range listOf(&badges, addr) {
+		if e := getEvent(id); e != nil && e.Owner == host {
+			n++
+		}
+	}
+	return n
+}
+
+// AdmittedBy says how addr got in: "door" for a door code, the host's
+// address for a hand admission, "" if not admitted.
+func AdmittedBy(eventID int, addr address) string {
+	e := getEvent(eventID)
+	if e == nil {
+		return ""
+	}
+	t := e.ticket(addr)
+	if t == nil || t.Status != Admitted {
+		return ""
+	}
+	return t.AdmittedBy
+}
+
+// EventOwner returns the owner of an event, or "" for an unknown id.
+func EventOwner(eventID int) address {
+	e := getEvent(eventID)
+	if e == nil {
+		return ""
+	}
+	return e.Owner
 }
 
 // EventsAttended lists the ids of events addr has been admitted to, oldest first.
@@ -521,14 +601,10 @@ func (e *Event) IsHost(addr address) bool {
 
 // Withdrawable is what the owner could withdraw at time now.
 func (e *Event) Withdrawable(now time.Time) int64 {
-	if e.Cancelled {
-		return e.paidAdmitted - e.withdrawn // zero: cancelling needs no admissions
+	if e.Cancelled || now.Before(e.End) {
+		return 0 // cancelling needs no admissions, so a cancelled event earned nothing
 	}
-	earned := e.paidAdmitted
-	if !now.Before(e.End) {
-		earned += e.paidActive
-	}
-	return earned - e.withdrawn
+	return e.paidAdmitted + e.paidActive - e.withdrawn
 }
 
 // ---- internals ----
@@ -662,6 +738,21 @@ func addTo(tree *avl.Tree, addr address, id int) {
 	}
 	l = append(l, id)
 	tree.Set(addr.String(), &l)
+}
+
+func removeFrom(tree *avl.Tree, addr address, id int) {
+	l := listOf(tree, addr)
+	out := make([]int, 0, len(l))
+	for _, x := range l {
+		if x != id {
+			out = append(out, x)
+		}
+	}
+	tree.Set(addr.String(), &out)
+}
+
+func endKey(e *Event) string {
+	return key(int(e.End.Unix())) + "/" + key(e.ID)
 }
 
 func listOf(tree *avl.Tree, addr address) []int {
