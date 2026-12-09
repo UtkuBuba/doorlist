@@ -43,11 +43,28 @@
   #door .menu { position:fixed; bottom:2vh; left:3vw; opacity:.35; }
   #door .menu:hover { opacity:1; }
   #door .closed { font-size:clamp(20px,3vw,36px); color:var(--muted); }
+  #flash { position:fixed; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column;
+    font:800 clamp(40px,9vw,140px)/1 system-ui,sans-serif; color:#fff; z-index:5; }
+  #flash.ok { display:flex; background:#1f8a3acc; } #flash.bad { display:flex; background:#a32a1fcc; }
+  #flash small { font-size:clamp(16px,2.4vw,30px); font-weight:600; margin-top:2vh; }
+  #net { position:fixed; bottom:2vh; right:3vw; font-size:clamp(12px,1.3vw,16px); padding:6px 12px; border-radius:8px;
+    background:#a32a1f; color:#fff; display:none; }
+  #net.on { display:block; }
   #door .demo { position:fixed; top:2.5vh; left:3vw; max-width:34vw; text-align:left; font-size:clamp(12px,1.3vw,16px); color:#e9dcc5;
     background:#e3a73b22; border:1px solid #e3a73b66; border-radius:10px; padding:10px 14px; }
 </style>
 </head>
 <body>
+<div class="wrap" id="tools" hidden>
+  <div class="brand">Doorlist · organiser tools</div>
+  <h1 id="tTitle">Event</h1>
+  <div class="card">
+    <h2>Downloads</h2>
+    <p>Both files are built from the chain, by the realm's <code>EventICS</code> and <code>GuestsCSV</code>.</p>
+    <p><button id="dlIcs">Calendar (.ics)</button> <button id="dlCsv">Guest list (.csv)</button></p>
+    <div class="status" id="tStatus"></div>
+  </div>
+</div>
 <div class="wrap" id="setup">
   <div class="brand">Doorlist · door screen</div>
   <h1 id="evTitle">Event</h1>
@@ -88,6 +105,8 @@
 </div>
 
 <div id="door">
+  <div id="flash"><span id="flashBig"></span><small id="flashSmall"></small></div>
+  <div id="net">offline: codes keep rotating; the count will catch up</div>
   <div class="count"><span class="muted">checked in</span><b id="inCount">–</b></div>
   <div class="demo" id="demoNote" hidden><b>Demo door.</b> Its seed is public so anyone can try a check-in from anywhere; a real door keeps the seed on this device and is the only place the codes appear.</div>
   <div class="title" id="dTitle"></div>
@@ -207,10 +226,40 @@ async function pollDoor() {
   setTimeout(pollDoor, 5000);
 }
 
+// The screen does not need the network to show codes: they come from the
+// seed on this device. It polls the chain for admissions; each new one gets
+// a green flash, a chime and a buzz. If the chain cannot be reached it says
+// so, keeps rotating codes, and catches up when the connection returns.
+let lastAdmitted = -1, audio;
+function chime(ok) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.connect(g); g.connect(audio.destination);
+    o.frequency.value = ok ? 880 : 220; g.gain.value = 0.15;
+    o.start(); o.stop(audio.currentTime + (ok ? 0.18 : 0.4));
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(ok ? [80] : [200, 80, 200]);
+}
+function flash(ok, big, small) {
+  $("flashBig").textContent = big; $("flashSmall").textContent = small || "";
+  $("flash").className = ok ? "ok" : "bad";
+  chime(ok);
+  setTimeout(() => { $("flash").className = ""; }, 1800);
+}
 async function pollCount() {
   if (!$("door").classList.contains("on")) return;
-  try { const n = ints(await qeval(`Stats(${+cfg.event})`)); if (n.length === 4) $("inCount").textContent = `${n[3]} / ${n[1]}`; } catch (e) {}
-  setTimeout(pollCount, 8000);
+  try {
+    const n = ints(await qeval(`Stats(${+cfg.event})`));
+    if (n.length === 4) {
+      $("inCount").textContent = `${n[3]} / ${n[1]}`;
+      if (lastAdmitted >= 0 && n[3] > lastAdmitted) flash(true, "✓ Welcome in", (n[3] - lastAdmitted) + " checked in just now");
+      if (lastAdmitted >= 0 && n[3] < lastAdmitted) flash(false, "Admission taken back", "a host revoked one");
+      lastAdmitted = n[3];
+    }
+    $("net").classList.remove("on");
+  } catch (e) { $("net").classList.add("on"); }
+  setTimeout(pollCount, 3000);
 }
 
 // ---- door mode ----
@@ -261,7 +310,33 @@ async function loadDemo() {
   lastSlot = -2; tick(); pollCount();
 }
 
-if (P.get("seed") && /^[0-9a-f]{32}$/.test(P.get("seed"))) loadDemo(); else load();
+// Organiser tools: files built by the realm, saved by this browser.
+function save(name, type, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+}
+async function fetchText(expr) {
+  const out = await qeval(expr);
+  const m = out.match(/^\(("(?:[^"\\]|\\.)*") string\)/s);
+  if (!m) throw new Error("unexpected answer");
+  return JSON.parse(m[1]);
+}
+function loadTools() {
+  $("setup").hidden = true; $("tools").hidden = false;
+  $("tTitle").textContent = cfg.title;
+  const run = async (expr, name, type) => {
+    $("tStatus").textContent = "Reading the chain…";
+    try { save(name, type, await fetchText(expr)); $("tStatus").textContent = "Saved " + name; }
+    catch (e) { $("tStatus").textContent = "Could not read the chain: " + e.message; }
+  };
+  $("dlIcs").onclick = () => run(`EventICS(${+cfg.event})`, `event-${cfg.event}.ics`, "text/calendar");
+  $("dlCsv").onclick = () => run(`GuestsCSV(${+cfg.event})`, `guests-${cfg.event}.csv`, "text/csv");
+}
+
+if (P.get("tools")) loadTools();
+else if (P.get("seed") && /^[0-9a-f]{32}$/.test(P.get("seed"))) loadDemo();
+else load();
 </script>
 </body>
 </html>
