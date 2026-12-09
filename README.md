@@ -24,7 +24,7 @@ one voice each. A system where guests admit themselves cannot promise that.
 | Realm (v2) | [`gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2) |
 | Network | Onyx testnet (`onyx-1`) |
 | Status | Live. v2 since 2026-12-09: submitted in block 1729721 and enabled at 07:16 UTC, with `p/doorcode/v2` (1729707), `p/agenda` (1729712), `p/feedback` (1729716) and `r/regulars/v2` (1729725). v1 has been live since 2026-12-09 (submitted in block 1727157, enabled 04:43 UTC), is the version in the video, and stays on chain ([Versions](#versions)). |
-| Try it now | [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/1) (free, open until 2027-03-06) · its [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=1&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=12f9838fb84a7faa698aeb4e115365f3&opens=1796800500&slot=300&slots=25113) (a door screen with a public seed, so you can check in from anywhere) |
+| Try it now | [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/2) (free, open until 2027-03-06) · its [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=2&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=d12061b1942a2fca5029b06dbe422946&opens=1796801700&slot=300&slots=25109) (a door screen with a public seed, so you can check in from anywhere) |
 | Demo video | [youtu.be/iC7OMAEAFy8](https://youtu.be/iC7OMAEAFy8) (2:46, recorded on v1 with real transactions on Onyx; v2 keeps every page and flow it shows) |
 | Packages | [`p/qrcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode) (block 1727153) · [`p/doorcode/v2`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode/v2) (1729707) · [`p/agenda`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/agenda) (1729712) · [`p/feedback`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/feedback) (1729716) · second realm [`r/regulars/v2`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars/v2) (1729725) |
 | Door screen | https://utkububa.github.io/doorlist/door.html (opened from an event page) |
@@ -36,7 +36,7 @@ one voice each. A system where guests admit themselves cannot promise that.
 - [How the door code works](#how-the-door-code-works)
 - [Programme, proposals and feedback](#programme-proposals-and-feedback) · [Exports](#exports)
 - [Try it from a terminal](#try-it-from-a-terminal) · [API](#api) · [Use it from your realm](#use-it-from-your-realm) · [Packages](#packages)
-- [Where the storage deposit goes](#where-the-storage-deposit-goes) · [Trust model](#trust-model) · [Limits](#limits)
+- [Live evidence](#live-evidence) · [Where the storage deposit goes](#where-the-storage-deposit-goes) · [Trust model](#trust-model) · [Limits](#limits)
 - [Compared with Admit One](#compared-with-admit-one)
 - [Tests](#tests) · [Versions](#versions) · [Run it locally](#run-it-locally) · [Deploy](#deploy) · [Layout](#layout)
 
@@ -45,19 +45,17 @@ one voice each. A system where guests admit themselves cannot promise that.
 No terminal needed: a browser with the [Adena](https://www.adena.app) wallet
 on Onyx, and test GNOT from the [faucet](https://faucet.gno.land).
 
-1. Open the [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/1) and click **Get a ticket**.
+1. Open the [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/2) and click **Get a ticket**.
    gnoweb opens the `GetTicket` form with the event filled in; press
    *Execute* and confirm in Adena.
-2. Open the [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=1&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=12f9838fb84a7faa698aeb4e115365f3&opens=1796800500&slot=300&slots=25113) on another screen (or another tab) and
+2. Open the [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=2&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=d12061b1942a2fca5029b06dbe422946&opens=1796801700&slot=300&slots=25109) on another screen (or another tab) and
    scan its QR code with your phone, or click the code's link. gnoweb opens
    `CheckIn` with the code filled in; confirm. The screen flashes green.
 3. Open your page, `:u/<your address>`: your ticket is stamped ADMITTED and a
    badge is waiting. On the event's **Feedback** page you can now rate the
    session and vote in the poll, because the door checked you in.
 
-The Judges' table is hosted by a demo account. A second poll on it,
-"Rehearsal poll", was left by a setup script by mistake and closes on 10
-December; the first poll is the real one.
+The Judges' table is hosted by a demo account (see [Live evidence](#live-evidence)).
 
 ## Architecture
 
@@ -190,9 +188,9 @@ DL=gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2
 ONYX="-gas-fee 100000ugnot -gas-wanted 50000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443"
 
 # Judges' table: free, open until 2027-03-06
-gnokey maketx call -pkgpath $DL -func GetTicket -args 1 $ONYX <your key>     # prints your ticket id
+gnokey maketx call -pkgpath $DL -func GetTicket -args 2 $ONYX <your key>     # prints your ticket id
 # open the demo door (link above) and scan it with your phone, or copy the code it shows:
-gnokey maketx call -pkgpath $DL -func CheckIn -args 1 -args <code> $ONYX <your key>
+gnokey maketx call -pkgpath $DL -func CheckIn -args 2 -args <code> $ONYX <your key>
 # then see your ticket stamped ADMITTED and your badge:
 #   https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:u/<your address>
 ```
@@ -277,30 +275,49 @@ The tickets, escrow and attendance live in the realm, because they are
 state and money: other realms use them through the read API above, as
 `r/regulars/v2` does.
 
+## Live evidence
+
+Two demo accounts run the public demos, so nothing here is presented as real
+usage: the host `g1upfgp9axf4c5pcp8ztuyztqma2mqfws7xljkdj` and the guest
+`g1j4l7f4m2ry546hu0n0w0zx9xfz9z9xcw549754`.
+
+- **[Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/2)** (event 2), hosted by the demo host, is
+  the event for judges to try.
+- **[Rehearsal](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/3)** (event 3) was a 12-minute paid event
+  (0.5 GNOT, 20% no-show fee) run end to end on Onyx on 9 December 2026.
+  Every step below is a real transaction; the block numbers can be looked up
+  on any Onyx explorer.
+- **Event 1** was the first Judges' table. It was cancelled before anyone
+  took a ticket and replaced by event 2, because a setup script had added a
+  stray poll to it. The scripts now check every transaction's result, and the
+  ids and titles it changes, before sending the next one.
+
 ## Where the storage deposit goes
 
 gno.land locks 100 ugnot per byte of state from whoever sends the
-transaction that adds it, and pays it back to whoever frees it. Taking a
-ticket for the Judges' table on Onyx (simulated on 2026-12-09, so nothing
-was added) locks 9,644 bytes, about 0.96 GNOT, plus the transaction fee.
-Every other step was measured on a local chain running the same code, with a
-0.5 GNOT event and a 20% no-show fee:
+transaction that adds it, and pays it back to whoever frees it. Every
+transaction also paid a 0.1 GNOT fee. Measured in the rehearsal:
 
-| Step | State | Paid by / refunded to |
-|---|---|---|
-| Create an event | +12,776 bytes | the host |
-| Add a session / create a poll | +2,186 / +3,216 bytes | the host |
-| Take a ticket | +9,778 to +9,839 bytes | the guest |
-| List on the resale desk / take it off | +1,390 / −1,354 bytes | the holder |
-| Open the door | +2,020 bytes | the host |
-| Check in with a door code | +5,182 bytes | the guest |
-| Vote / rate a session | +1,064 / +3,947 bytes | the guest |
-| Refund an unused ticket after the end | −9,734 bytes, and 0.4 GNOT back | the holder |
-| Withdraw | 0.6 GNOT (the admitted ticket's 0.5 and the other's 0.1 fee) | the owner |
-| Discard a used ticket | −9,971 bytes | the holder |
+| Step | Block | State | Deposit | Paid by / back to |
+|---|---|---|---|---|
+| Create an event | 1730040 | +12,932 bytes | 1.29 GNOT | the host |
+| Add a session | 1730057 | +2,191 bytes | 0.22 GNOT | the host |
+| Create a poll | 1730058 | +3,234 bytes | 0.32 GNOT | the host |
+| Take a first ticket | 1730059 | +9,644 bytes | 0.96 GNOT | the guest |
+| Take a second ticket | 1730060 | +6,965 bytes | 0.70 GNOT | the guest |
+| List on the resale desk | 1730061 | +1,390 bytes | 0.14 GNOT | the holder |
+| Take the listing back | 1730062 | −1,354 bytes | 0.14 GNOT back | the holder |
+| Open the door | 1730063 | +2,020 bytes | 0.20 GNOT | the host |
+| Check in with a door code | 1730064 | +4,178 bytes | 0.42 GNOT | the guest |
+| Vote in the poll | 1730065 | +1,064 bytes | 0.11 GNOT | the guest |
+| Rate a session | 1730107 | +3,947 bytes | 0.39 GNOT | the guest |
+| Refund the unused ticket after the end | 1730306 | −6,959 bytes | 0.70 GNOT back, and 0.4 GNOT of the price | the holder |
+| Withdraw | 1730307 | no change | 0.6 GNOT paid out: the admitted ticket's 0.5 and the 0.1 no-show fee | the owner |
+| Discard the used ticket | 1730308 | −7,986 bytes | 0.80 GNOT back | the holder |
 
-So a ticket costs its holder about 1 GNOT of deposit on top of its price,
-which comes back when the ticket is refunded, returned or discarded.
+After these steps the event holds nothing in escrow. A first ticket costs its
+holder about 1 GNOT of deposit on top of its price, and most of it comes back
+when the ticket is refunded, returned or discarded.
 
 ## Trust model
 

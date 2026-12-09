@@ -13,7 +13,8 @@ Doorlist runs meetups end to end in one realm. Hosts create an event from gnoweb
 
 ## Links
 - Live realm (Onyx): https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2
-- Try it now: Judges' table https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/1 and its demo door https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=1&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=12f9838fb84a7faa698aeb4e115365f3&opens=1796800500&slot=300&slots=25113 (free, open until 2027-03-06)
+- Try it now: Judges' table https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/2 and its demo door https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=2&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=d12061b1942a2fca5029b06dbe422946&opens=1796801700&slot=300&slots=25109 (free, open until 2027-03-06)
+- Live evidence: a paid rehearsal run end to end on Onyx by two disclosed demo accounts, every step a real transaction with its block and deposit listed in the README: https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/3
 - Packages: /p/…/qrcode, /p/…/doorcode/v2, /p/…/agenda, /p/…/feedback; second realm reading attendance: /r/…/regulars/v2
 - Door screen: https://utkububa.github.io/doorlist/door.html
 - Repository: https://github.com/UtkuBuba/doorlist
