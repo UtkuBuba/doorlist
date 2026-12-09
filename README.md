@@ -36,7 +36,7 @@ one voice each. A system where guests admit themselves cannot promise that.
 - [How the door code works](#how-the-door-code-works)
 - [Programme, proposals and feedback](#programme-proposals-and-feedback) · [Exports](#exports)
 - [Try it from a terminal](#try-it-from-a-terminal) · [API](#api) · [Use it from your realm](#use-it-from-your-realm) · [Packages](#packages)
-- [Trust model](#trust-model) · [Limits](#limits)
+- [Where the storage deposit goes](#where-the-storage-deposit-goes) · [Trust model](#trust-model) · [Limits](#limits)
 - [Compared with Admit One](#compared-with-admit-one)
 - [Tests](#tests) · [Versions](#versions) · [Run it locally](#run-it-locally) · [Deploy](#deploy) · [Layout](#layout)
 
@@ -54,6 +54,10 @@ on Onyx, and test GNOT from the [faucet](https://faucet.gno.land).
 3. Open your page, `:u/<your address>`: your ticket is stamped ADMITTED and a
    badge is waiting. On the event's **Feedback** page you can now rate the
    session and vote in the poll, because the door checked you in.
+
+The Judges' table is hosted by a demo account. A second poll on it,
+"Rehearsal poll", was left by a setup script by mistake and closes on 10
+December; the first poll is the real one.
 
 ## Architecture
 
