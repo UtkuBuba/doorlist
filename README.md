@@ -273,6 +273,31 @@ The tickets, escrow and attendance live in the realm, because they are
 state and money: other realms use them through the read API above, as
 `r/regulars/v2` does.
 
+## Where the storage deposit goes
+
+gno.land locks 100 ugnot per byte of state from whoever sends the
+transaction that adds it, and pays it back to whoever frees it. Taking a
+ticket for the Judges' table on Onyx (simulated on 2026-12-09, so nothing
+was added) locks 9,644 bytes, about 0.96 GNOT, plus the transaction fee.
+Every other step was measured on a local chain running the same code, with a
+0.5 GNOT event and a 20% no-show fee:
+
+| Step | State | Paid by / refunded to |
+|---|---|---|
+| Create an event | +12,776 bytes | the host |
+| Add a session / create a poll | +2,186 / +3,216 bytes | the host |
+| Take a ticket | +9,778 to +9,839 bytes | the guest |
+| List on the resale desk / take it off | +1,390 / −1,354 bytes | the holder |
+| Open the door | +2,020 bytes | the host |
+| Check in with a door code | +5,182 bytes | the guest |
+| Vote / rate a session | +1,064 / +3,947 bytes | the guest |
+| Refund an unused ticket after the end | −9,734 bytes, and 0.4 GNOT back | the holder |
+| Withdraw | 0.6 GNOT (the admitted ticket's 0.5 and the other's 0.1 fee) | the owner |
+| Discard a used ticket | −9,971 bytes | the holder |
+
+So a ticket costs its holder about 1 GNOT of deposit on top of its price,
+which comes back when the ticket is refunded, returned or discarded.
+
 ## Trust model
 
 **What the owner can do with your money: nothing before the end.** Ticket
