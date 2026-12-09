@@ -45,9 +45,12 @@ deploy() { # dir pkgpath max-deposit
     return
   fi
   echo "== addpkg $2"
+  # A failed send (for example an account sequence that has not caught up)
+  # is safe to repeat: run the script again and it skips what is on chain.
   "$GNOKEY" maketx addpkg -pkgdir "$1" -pkgpath "$2" \
     -gas-fee 10000000ugnot -gas-wanted 400000000 -max-deposit "$3" \
-    -broadcast -chainid "$CHAIN" -remote "$RPC" "$KEY"
+    -broadcast -chainid "$CHAIN" -remote "$RPC" "$KEY" || echo "!! $2 was not deployed; run the script again"
+  perl -e 'select(undef, undef, undef, 6)' # let the next transaction see this one's sequence
 }
 
 deploy "$BUILD/p/qrcode"   "gno.land/p/$ADDR/qrcode"   200000000ugnot
