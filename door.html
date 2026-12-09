@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doorlist · door screen</title>
+<style>
+  :root { --wood:#1c130e; --wood2:#2a1d15; --paper:#f6ecd9; --ink:#2b2118; --amber:#e3a73b; --muted:#9b8a76; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--wood); color:var(--paper); font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  h1,h2 { font-family:Georgia,"Times New Roman",serif; font-weight:700; margin:0 0 .4em; }
+  a { color:var(--amber); }
+  .wrap { max-width:760px; margin:0 auto; padding:28px 20px 60px; }
+  .brand { color:var(--amber); letter-spacing:.12em; text-transform:uppercase; font-size:13px; font-weight:700; }
+  .card { background:var(--paper); color:var(--ink); border-radius:14px; padding:22px 24px; margin:18px 0; box-shadow:0 8px 30px #0006; }
+  .card h2 { font-size:22px; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  select,button { font:inherit; }
+  select { padding:8px 10px; border-radius:8px; border:1px solid #c9b79c; background:#fffaf0; }
+  button { background:var(--amber); color:#1d130b; border:0; border-radius:10px; padding:12px 18px; font-weight:700; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid #5a4636; padding:8px 12px; font-weight:500; }
+  .muted { color:var(--muted); }
+  .card .muted { color:#7a6a58; }
+  code,.mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; word-break:break-all; }
+  .row { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+  .qr-small { width:180px; height:180px; background:#fff; border-radius:8px; padding:4px; }
+  .steps li { margin:6px 0; }
+  .status { margin-top:12px; font-weight:600; }
+  .ok { color:#2f7a3a; } .wait { color:#9a6a12; }
+
+  /* door mode */
+  #door { display:none; position:fixed; inset:0; background:radial-gradient(ellipse at top,#3a2819,var(--wood) 70%); padding:3vh 4vw; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  #door.on { display:flex; }
+  #door .title { font-family:Georgia,serif; font-size:clamp(24px,4.5vw,56px); margin:0 0 .2em; }
+  #door .sub { color:var(--muted); font-size:clamp(14px,1.8vw,22px); margin-bottom:2.5vh; }
+  #door .qr { width:min(62vh,82vw); height:min(62vh,82vw); background:#fff; border-radius:18px; padding:1.2vh; box-shadow:0 0 0 6px #e3a73b33, 0 20px 60px #000a; }
+  #door .call { font-size:clamp(20px,3vw,40px); font-weight:800; margin-top:2.5vh; color:var(--amber); }
+  #door .bar { width:min(62vh,82vw); height:8px; border-radius:4px; background:#ffffff1a; margin-top:2vh; overflow:hidden; }
+  #door .bar > div { height:100%; background:var(--amber); transition:width .9s linear; }
+  #door .foot { margin-top:1.6vh; color:var(--muted); font-size:clamp(12px,1.4vw,17px); }
+  #door .count { position:fixed; top:2.5vh; right:3vw; text-align:right; }
+  #door .count b { display:block; font-size:clamp(28px,4vw,54px); color:var(--paper); font-family:Georgia,serif; }
+  #door .menu { position:fixed; bottom:2vh; left:3vw; opacity:.35; }
+  #door .menu:hover { opacity:1; }
+  #door .closed { font-size:clamp(20px,3vw,36px); color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap" id="setup">
+  <div class="brand">Doorlist · door screen</div>
+  <h1 id="evTitle">Event</h1>
+  <div class="muted mono" id="evRealm"></div>
+
+  <div class="card" id="missing" hidden>
+    <h2>Open this page from your event</h2>
+    <p>On your event page in gnoweb, follow <b>door screen</b> under “Hosts”. The link tells this page which realm, event and chain to use.</p>
+  </div>
+
+  <div class="card" id="step1">
+    <h2>1 · Make the door key</h2>
+    <p>This device makes a secret seed and keeps it. Only a fingerprint of it (the <i>anchor</i>) goes on chain, so nobody can work out the codes this screen will show.</p>
+    <div class="row">
+      <div><label for="slot">Code changes every</label>
+        <select id="slot"><option value="30">30 seconds</option><option value="60" selected>minute</option><option value="120">2 minutes</option></select></div>
+      <div><label for="hours">Door stays open for</label>
+        <select id="hours"><option value="1">1 hour</option><option value="2">2 hours</option><option value="3" selected>3 hours</option><option value="5">5 hours</option><option value="8">8 hours</option></select></div>
+    </div>
+    <p style="margin-top:18px"><button id="makeKey">Make door key</button></p>
+  </div>
+
+  <div class="card" id="step2" hidden>
+    <h2>2 · Open the door on chain</h2>
+    <p>Sign one <code>OpenDoor</code> transaction as the event owner or a co-host. Use the link on this device, or scan the code with the phone that holds your wallet.</p>
+    <div class="row">
+      <svg class="qr-small" id="openQR"></svg>
+      <ol class="steps">
+        <li><a id="openLink" target="_blank" rel="noopener">Open the transaction in gnoweb</a></li>
+        <li>Or with gnokey:<br><code id="gnokeyCmd"></code></li>
+      </ol>
+    </div>
+    <div class="status wait" id="openStatus">Waiting for the transaction…</div>
+    <p style="margin-top:16px"><button id="startDoor">Show the door screen</button>
+      <button class="ghost" id="resetKey">Make a new key</button></p>
+  </div>
+  <p class="muted">The seed stays in this browser (localStorage). Keep this device at the door; if you clear it, make a new key and sign <code>OpenDoor</code> again.</p>
+</div>
+
+<div id="door">
+  <div class="count"><span class="muted">checked in</span><b id="inCount">–</b></div>
+  <div class="title" id="dTitle"></div>
+  <div class="sub" id="dSub">Scan with your phone to check in</div>
+  <svg class="qr" id="doorQR"></svg>
+  <div class="call" id="dCall">Scan to check in</div>
+  <div class="bar"><div id="bar"></div></div>
+  <div class="foot">code <span class="mono" id="dCode"></span> · changes every <span id="dSlot"></span>s · a photo of this code expires quickly</div>
+  <div class="menu"><button class="ghost" id="backBtn">settings</button></div>
+</div>
+
+<script src="qr.js"></script>
+<script>
+"use strict";
+const P = new URLSearchParams(location.search);
+const cfg = {
+  realm: P.get("realm") || "",               // gno.land/r/.../doorlist
+  event: P.get("event") || "",
+  web: (P.get("web") || "https://onyx.testnets.gno.land").replace(/\/$/, ""),
+  chain: P.get("chain") || "onyx-1",
+  title: P.get("title") || "Doorlist event",
+  start: +(P.get("start") || 0),             // event start, unix seconds
+  rpc: P.get("rpc") || ({ "onyx-1": "https://rpc.onyx.testnets.gno.land:443", "gnoland-1": "https://rpc.gno.land:443", dev: "http://127.0.0.1:26657" })[P.get("chain") || "onyx-1"],
+};
+const $ = (id) => document.getElementById(id);
+const store = `doorlist:${cfg.chain}:${cfg.realm}:${cfg.event}`;
+const webPath = cfg.realm.replace(/^gno\.land/, "");
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const unhex = (s) => new Uint8Array(s.match(/../g).map((h) => parseInt(h, 16)));
+
+$("evTitle").textContent = cfg.title;
+$("evRealm").textContent = cfg.realm ? `${cfg.realm} · event ${cfg.event} · ${cfg.chain}` : "";
+$("dTitle").textContent = cfg.title;
+if (!cfg.realm || !cfg.event) { $("missing").hidden = false; $("step1").hidden = true; }
+
+function setQR(svgEl, text) {
+  const q = QR.encode(text, "M");
+  const t = document.createElement("template");
+  t.innerHTML = QR.toSVG(q, 2, "#1c130e", "#ffffff");
+  const s = t.content.firstChild;
+  svgEl.setAttribute("viewBox", s.getAttribute("viewBox"));
+  svgEl.innerHTML = s.innerHTML;
+}
+
+// L0 = seed, L(k+1) = SHA-256(Lk)[:16]; the anchor is L(slots) and slot i shows L(slots-1-i).
+async function buildChain(seed, slots) {
+  const chain = [seed];
+  for (let k = 0; k < slots; k++) {
+    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", chain[k]));
+    chain.push(d.slice(0, 16));
+  }
+  return chain;
+}
+
+let key = null, chain = null;
+
+async function load() {
+  const raw = localStorage.getItem(store);
+  if (!raw) return;
+  key = JSON.parse(raw);
+  chain = await buildChain(unhex(key.seed), key.slots);
+  showStep2();
+}
+
+$("makeKey").onclick = async () => {
+  const slot = +$("slot").value, slots = Math.floor((+$("hours").value * 3600) / slot);
+  const seed = crypto.getRandomValues(new Uint8Array(16));
+  // The door opens now, or 30 minutes before the start if that is later.
+  const opens = Math.floor(Math.max(Date.now() / 1000, cfg.start - 1800) / slot) * slot;
+  key = { seed: hex(seed), slot, slots, opens };
+  localStorage.setItem(store, JSON.stringify(key));
+  chain = await buildChain(seed, slots);
+  showStep2();
+};
+
+$("resetKey").onclick = () => {
+  if (!confirm("Make a new door key? You will need to sign OpenDoor again.")) return;
+  localStorage.removeItem(store); key = chain = null;
+  $("step2").hidden = true; $("step1").hidden = false;
+};
+
+function showStep2() {
+  const anchor = hex(chain[key.slots]);
+  const args = new URLSearchParams({ eventID: cfg.event, anchor, opensUnix: key.opens, slotSeconds: key.slot, slots: key.slots });
+  const link = `${cfg.web}${webPath}$help&func=OpenDoor&${args}`;
+  $("openLink").href = link;
+  setQR($("openQR"), link);
+  $("gnokeyCmd").textContent =
+    `gnokey maketx call -pkgpath ${cfg.realm} -func OpenDoor -args ${cfg.event} -args ${anchor} -args ${key.opens} -args ${key.slot} -args ${key.slots} -gas-fee 1000000ugnot -gas-wanted 30000000 -broadcast -chainid ${cfg.chain} -remote ${cfg.rpc} YOUR_KEY`;
+  $("step1").hidden = true; $("step2").hidden = false;
+  pollDoor();
+}
+
+// ---- chain reads (vm/qeval over JSON-RPC) ----
+async function qeval(expr) {
+  const data = btoa(unescape(encodeURIComponent(`${cfg.realm}.${expr}`)));
+  const r = await fetch(cfg.rpc, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data } }) });
+  const j = await r.json();
+  const res = j.result && j.result.response && j.result.response.ResponseBase;
+  if (!res || res.Error) throw new Error("query failed");
+  return decodeURIComponent(escape(atob(res.Data)));
+}
+const ints = (s) => (s.match(/\((-?\d+) int(64)?\)/g) || []).map((x) => +x.match(/-?\d+/)[0]);
+
+let doorOnChain = false;
+async function pollDoor() {
+  if (!key || $("step2").hidden) return;
+  try {
+    const out = await qeval(`DoorWindow(${+cfg.event})`);
+    const anchorOnChain = (out.match(/\("([0-9a-f]*)" string\)/) || [])[1] || "";
+    const opens = anchorOnChain ? 1 : 0;
+    doorOnChain = anchorOnChain === hex(chain[key.slots]);
+    $("openStatus").textContent = doorOnChain ? "The door is open on chain with this key." : opens ? "A different key is open on chain. Sign OpenDoor with this one." : "Waiting for the transaction…";
+    $("openStatus").className = "status " + (doorOnChain ? "ok" : "wait");
+  } catch (e) { $("openStatus").textContent = "Cannot reach the chain from here; you can still start the screen."; }
+  setTimeout(pollDoor, 5000);
+}
+
+async function pollCount() {
+  if (!$("door").classList.contains("on")) return;
+  try { const n = ints(await qeval(`Stats(${+cfg.event})`)); if (n.length === 4) $("inCount").textContent = `${n[3]} / ${n[1]}`; } catch (e) {}
+  setTimeout(pollCount, 8000);
+}
+
+// ---- door mode ----
+let lastSlot = -2;
+function tick() {
+  if (!$("door").classList.contains("on")) return;
+  const now = Date.now() / 1000;
+  const i = Math.floor((now - key.opens) / key.slot);
+  if (i < 0 || i >= key.slots) {
+    if (lastSlot !== -1) {
+      $("doorQR").innerHTML = ""; $("dCall").textContent = "";
+      $("dSub").innerHTML = `<span class="closed">${i < 0 ? "The door opens soon" : "The door is closed"}</span>`;
+      lastSlot = -1;
+    }
+  } else {
+    if (i !== lastSlot) {
+      const code = hex(chain[key.slots - 1 - i]);
+      setQR($("doorQR"), `${cfg.web}${webPath}$help&func=CheckIn&eventID=${cfg.event}&code=${code}`);
+      $("dCode").textContent = code.slice(0, 8) + "…";
+      $("dSub").textContent = "Scan with your phone to check in";
+      $("dCall").textContent = "Scan to check in";
+      lastSlot = i;
+    }
+    const left = key.slot - ((now - key.opens) % key.slot);
+    $("bar").style.width = `${(left / key.slot) * 100}%`;
+  }
+  setTimeout(tick, 1000);
+}
+
+$("startDoor").onclick = () => {
+  $("dSlot").textContent = key.slot;
+  $("door").classList.add("on");
+  document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+  lastSlot = -2; tick(); pollCount();
+};
+$("backBtn").onclick = () => { $("door").classList.remove("on"); document.fullscreenElement && document.exitFullscreen(); };
+
+load();
+</script>
+</body>
+</html>
