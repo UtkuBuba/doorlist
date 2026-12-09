@@ -43,6 +43,8 @@
   #door .menu { position:fixed; bottom:2vh; left:3vw; opacity:.35; }
   #door .menu:hover { opacity:1; }
   #door .closed { font-size:clamp(20px,3vw,36px); color:var(--muted); }
+  #door .demo { position:fixed; top:2.5vh; left:3vw; max-width:34vw; text-align:left; font-size:clamp(12px,1.3vw,16px); color:#e9dcc5;
+    background:#e3a73b22; border:1px solid #e3a73b66; border-radius:10px; padding:10px 14px; }
 </style>
 </head>
 <body>
@@ -87,6 +89,7 @@
 
 <div id="door">
   <div class="count"><span class="muted">checked in</span><b id="inCount">–</b></div>
+  <div class="demo" id="demoNote" hidden><b>Demo door.</b> Its seed is public so anyone can try a check-in from anywhere; a real door keeps the seed on this device and is the only place the codes appear.</div>
   <div class="title" id="dTitle"></div>
   <div class="sub" id="dSub">Scan with your phone to check in</div>
   <svg class="qr" id="doorQR"></svg>
@@ -245,7 +248,20 @@ $("startDoor").onclick = () => {
 };
 $("backBtn").onclick = () => { $("door").classList.remove("on"); document.fullscreenElement && document.exitFullscreen(); };
 
-load();
+// Demo door: the seed and window come in the URL (a standing event for
+// judges), so the screen needs no key of its own and no OpenDoor.
+async function loadDemo() {
+  key = { seed: P.get("seed"), slot: +P.get("slot"), slots: +P.get("slots"), opens: +P.get("opens") };
+  chain = await buildChain(unhex(key.seed), key.slots);
+  $("setup").hidden = true;
+  $("demoNote").hidden = false;
+  $("backBtn").hidden = true;
+  $("dSlot").textContent = key.slot;
+  $("door").classList.add("on");
+  lastSlot = -2; tick(); pollCount();
+}
+
+if (P.get("seed") && /^[0-9a-f]{32}$/.test(P.get("seed"))) loadDemo(); else load();
 </script>
 </body>
 </html>
