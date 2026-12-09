@@ -188,17 +188,17 @@ func (q *Code) String() string {
 
 // SVG renders the symbol as a standalone SVG image. border is the quiet
 // zone in modules (the standard asks for 4) and moduleSize the width of one
-// module in pixels. Each horizontal run of dark modules becomes one
-// rectangle in a single path, so the output stays small.
+// module in pixels. Each row of dark modules is one stroked path segment
+// per run, which keeps the output to a few bytes per run.
 func (q *Code) SVG(border, moduleSize int, dark, light string) string {
-	return string(q.appendSVG(nil, border, moduleSize, attr(dark, "#000000"), attr(light, "#ffffff"), false))
+	return string(q.appendSVG(nil, border, moduleSize, attr(dark, "#000000"), attr(light, "#ffffff")))
 }
 
 // DataURI returns the SVG (4-module quiet zone, black on white) as a
-// data URI, usable as an image source. It is percent-encoded rather than
-// base64-encoded, which is cheaper to build in the VM.
+// base64 data URI, the form gnoweb accepts as an image source.
 func (q *Code) DataURI(moduleSize int) string {
-	return string(q.appendSVG([]byte("data:image/svg+xml,"), 4, moduleSize, "#000000", "#ffffff", true))
+	svg := q.appendSVG(nil, 4, moduleSize, "#000000", "#ffffff")
+	return string(appendBase64([]byte("data:image/svg+xml;base64,"), svg))
 }
 
 // Markdown returns a markdown image of the symbol, which gnoweb renders.
@@ -207,39 +207,21 @@ func (q *Code) Markdown(alt string) string {
 	return "![" + alt + "](" + q.DataURI(8) + ")"
 }
 
-// appendSVG writes the SVG to buf. With uri set, the characters a data URI
-// or a markdown link would misread are written percent-encoded.
-func (q *Code) appendSVG(buf []byte, border, moduleSize int, dark, light string, uri bool) []byte {
+func (q *Code) appendSVG(buf []byte, border, moduleSize int, dark, light string) []byte {
 	if border < 0 {
 		border = 0
 	}
 	if moduleSize < 1 {
 		moduleSize = 1
 	}
-	sp, lt, gt, quote, pct := " ", "<", ">", "\"", "%"
-	if uri {
-		sp, lt, gt, quote, pct = "%20", "%3C", "%3E", "'", "%25"
-	}
-	colour := func(c string) string {
-		if uri && len(c) > 0 && c[0] == '#' {
-			return "%23" + c[1:]
-		}
-		return c
-	}
-	dim := q.size + border*2
-	px := strconv.Itoa(dim * moduleSize)
-	d := strconv.Itoa(dim)
-	buf = append(buf, lt+"svg"+sp+"xmlns="+quote+"http://www.w3.org/2000/svg"+quote+sp+
-		"width="+quote+px+quote+sp+"height="+quote+px+quote+sp+
-		"viewBox="+quote+"0"+sp+"0"+sp+d+sp+d+quote+sp+"shape-rendering="+quote+"crispEdges"+quote+gt+
-		lt+"rect"+sp+"width="+quote+"100"+pct+quote+sp+"height="+quote+"100"+pct+quote+sp+"fill="+quote+colour(light)+quote+"/"+gt+
-		lt+"path"+sp+"fill="+quote+colour(dark)+quote+sp+"d="+quote...)
-	if !uri {
-		// "100"+pct is only right inside a URI
-		buf = []byte(strings.ReplaceAll(string(buf), "100"+pct, "100%"))
-	}
+	dim := strconv.Itoa(q.size + border*2)
+	px := strconv.Itoa((q.size + border*2) * moduleSize)
+	buf = append(buf, `<svg xmlns="http://www.w3.org/2000/svg" width="`+px+`" height="`+px+
+		`" viewBox="0 0 `+dim+" "+dim+`" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="`+light+
+		`"/><path stroke="`+dark+`" d="`...)
 	for y := 0; y < q.size; y++ {
 		row := q.modules[y*q.size : (y+1)*q.size]
+		pen := -1 // x where the pen is on this row, -1 before the first run
 		x := 0
 		for x < q.size {
 			if !row[x] {
@@ -250,19 +232,23 @@ func (q *Code) appendSVG(buf []byte, border, moduleSize int, dark, light string,
 			for x < q.size && row[x] {
 				x++
 			}
-			w := smallInt(x - start)
-			buf = append(buf, 'M')
-			buf = append(buf, smallInt(start+border)...)
-			buf = append(buf, ',')
-			buf = append(buf, smallInt(y+border)...)
-			buf = append(buf, 'h')
-			buf = append(buf, w...)
-			buf = append(buf, "v1h-"...)
-			buf = append(buf, w...)
-			buf = append(buf, 'z')
+			if pen < 0 {
+				// absolute move to the run's left edge, at the middle of the row
+				buf = append(buf, 'M')
+				buf = append(buf, smallInt(start+border)...)
+				buf = append(buf, ' ')
+				buf = append(buf, smallInt(y+border)...)
+				buf = append(buf, ".5h"...)
+			} else {
+				buf = append(buf, 'm')
+				buf = append(buf, smallInt(start-pen)...)
+				buf = append(buf, " 0h"...)
+			}
+			buf = append(buf, smallInt(x-start)...)
+			pen = x
 		}
 	}
-	return append(buf, quote+"/"+gt+lt+"/svg"+gt...)
+	return append(buf, `"/></svg>`...)
 }
 
 // smallInt formats non-negative coordinates (at most 177 + 2*border).
@@ -279,6 +265,28 @@ func init() {
 	for i := range digits {
 		digits[i] = strconv.Itoa(i)
 	}
+}
+
+const b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+// appendBase64 is standard base64 with padding, written out for the VM:
+// it is several times cheaper in gas than encoding/base64.
+func appendBase64(dst, src []byte) []byte {
+	n := len(src)
+	i := 0
+	for ; i+3 <= n; i += 3 {
+		v := int(src[i])<<16 | int(src[i+1])<<8 | int(src[i+2])
+		dst = append(dst, b64[v>>18], b64[v>>12&63], b64[v>>6&63], b64[v&63])
+	}
+	switch n - i {
+	case 1:
+		v := int(src[i]) << 16
+		dst = append(dst, b64[v>>18], b64[v>>12&63], '=', '=')
+	case 2:
+		v := int(src[i])<<16 | int(src[i+1])<<8
+		dst = append(dst, b64[v>>18], b64[v>>12&63], b64[v>>6&63], '=')
+	}
+	return dst
 }
 
 // attr keeps an SVG colour attribute to a safe character set.

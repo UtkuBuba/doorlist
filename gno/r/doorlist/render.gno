@@ -21,6 +21,11 @@ const DoorScreenURL = "https://utkububa.github.io/doorlist/door.html"
 
 var router *mux.Router
 
+const (
+	homeScan  = 200 // newest events the home page looks at
+	guestRows = 300 // rows on a guest list page
+)
+
 func init() {
 	router = mux.NewRouter()
 	router.HandleFunc("", renderHome)
@@ -48,7 +53,10 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("that other realms can read.\n\n")
 	b.WriteString("[Host an event](" + link(":host") + ") · [Your badges](" + link(":u/YOUR_ADDRESS") + ") (put your address in the URL)\n\n")
 
+	// Look at the newest events only, so the page costs the same however
+	// many events the realm has seen.
 	var upcoming, past []*Event
+	seen := 0
 	events.ReverseIterate("", "", func(_ string, v any) bool {
 		e := v.(*Event)
 		if now.Before(e.End) && !e.Cancelled {
@@ -56,7 +64,8 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		} else if len(past) < 10 {
 			past = append(past, e)
 		}
-		return len(upcoming) >= 50 && len(past) >= 10
+		seen++
+		return seen >= homeScan || (len(upcoming) >= 50 && len(past) >= 10)
 	})
 	sortByStart(upcoming) // soonest first
 
@@ -208,7 +217,11 @@ func renderGuests(res *mux.ResponseWriter, req *mux.Request) {
 		b.WriteString("No guests yet.\n")
 	} else {
 		b.WriteString("| # | Guest | Status | Checked in |\n|---|---|---|---|\n")
-		for _, a := range e.order {
+		for i, a := range e.order {
+			if i == guestRows {
+				b.WriteString("\n…and " + strconv.Itoa(len(e.order)-guestRows) + " more.\n")
+				break
+			}
 			t := e.ticket(a)
 			when := ""
 			if t.Status == Admitted {
@@ -315,6 +328,7 @@ func doorScreenFor(e *Event) string {
 	q.Set("web", webHost())
 	q.Set("chain", runtime.ChainID())
 	q.Set("title", e.Title)
+	q.Set("start", strconv.FormatInt(e.Start.Unix(), 10))
 	return DoorScreenURL + "?" + q.Encode()
 }
 
@@ -365,10 +379,10 @@ func priceText(ugnot int64) string {
 	whole := ugnot / 1_000_000
 	frac := ugnot % 1_000_000
 	if frac == 0 {
-		return strconv.FormatInt(whole, 10) + " GNOT"
+		return strconv.FormatInt(whole, 10) + "\u00a0GNOT"
 	}
 	f := strconv.FormatInt(frac+1_000_000, 10)[1:]
-	return strconv.FormatInt(whole, 10) + "." + strings.TrimRight(f, "0") + " GNOT"
+	return strconv.FormatInt(whole, 10) + "." + strings.TrimRight(f, "0") + "\u00a0GNOT"
 }
 
 func seatsLeft(e *Event) string {

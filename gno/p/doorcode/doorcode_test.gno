@@ -118,4 +118,8 @@ func TestWindow(t *testing.T) {
 	if !d.Closes().Equal(opens.Add(2 * time.Hour)) {
 		t.Error("closes")
 	}
+	d.Check(CodeAt(seed, 120, 3), at(3, 0))
+	if d.AnchorHex() != Anchor(seed, 120) {
+		t.Error("the anchor must not move with the checkpoint")
+	}
 }

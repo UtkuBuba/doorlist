@@ -43,6 +43,7 @@ var (
 
 // Door verifies the rotating codes of one door.
 type Door struct {
+	anchor   []byte
 	opens    time.Time
 	slot     int64 // seconds
 	slots    int
@@ -62,8 +63,11 @@ func New(anchorHex string, opens time.Time, slotSeconds int64, slots int) (*Door
 	if slots < 1 || slots > MaxSlots || int64(slots)*slotSeconds > MaxWindow {
 		return nil, ErrBadSlots
 	}
-	return &Door{opens: opens, slot: slotSeconds, slots: slots, lastIdx: -1, lastCode: anchor}, nil
+	return &Door{anchor: anchor, opens: opens, slot: slotSeconds, slots: slots, lastIdx: -1, lastCode: anchor}, nil
 }
+
+// AnchorHex is the anchor the door was opened with.
+func (d *Door) AnchorHex() string { return hex.EncodeToString(d.anchor) }
 
 // Opens is when the first slot starts.
 func (d *Door) Opens() time.Time { return d.opens }

@@ -282,6 +282,11 @@ func TestDoorCheckIn(cur realm, t *testing.T) {
 		OpenDoor(cur, id, anchor, eventStart().Add(-4*time.Hour).Unix(), 60, 240)
 	})
 	OpenDoor(cross(cur), id, anchor, opens.Unix(), 60, 240)
+	gotAnchor, gotOpens, gotCloses, gotSlot := DoorWindow(id)
+	uassert.Equal(t, anchor, gotAnchor)
+	uassert.Equal(t, opens.Unix(), gotOpens)
+	uassert.Equal(t, opens.Add(4*time.Hour).Unix(), gotCloses)
+	uassert.Equal(t, int64(60), gotSlot)
 
 	at(minute(0, -30))
 	testing.SetRealm(user(alice))
@@ -394,7 +399,7 @@ func TestRenderPages(cur realm, t *testing.T) {
 
 	home := Render("")
 	uassert.True(t, strings.Contains(home, "## Coming up"), home)
-	uassert.True(t, strings.Contains(home, "1.5 GNOT"))
+	uassert.True(t, strings.Contains(home, "1.5\u00a0GNOT"))
 	uassert.False(t, strings.Contains(home, "](javascript:"), "title must be sanitized")
 
 	page := Render("event/1")
@@ -405,7 +410,7 @@ func TestRenderPages(cur realm, t *testing.T) {
 	uassert.False(t, strings.Contains(page, "<b>"), "venue must be sanitized")
 
 	poster := Render("event/1/poster")
-	uassert.True(t, strings.Contains(poster, "](data:image/svg+xml,%3Csvg"), "poster needs the QR code")
+	uassert.True(t, strings.Contains(poster, "](data:image/svg+xml;base64,PHN2Zy"), "poster needs the QR code")
 
 	guests := Render("event/1/guests")
 	uassert.True(t, strings.Contains(guests, "| 1 | ["), guests)
@@ -421,7 +426,7 @@ func TestRenderPages(cur realm, t *testing.T) {
 	Admit(cross(cur), id, alice)
 	upage = Render("u/" + alice.String())
 	uassert.True(t, strings.Contains(upage, "## Badges (1)"), upage)
-	uassert.True(t, strings.Contains(upage, "badge](data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'"), upage)
+	uassert.True(t, strings.Contains(upage, "badge](data:image/svg+xml;base64,PHN2Zy"), upage)
 
 	uassert.True(t, strings.Contains(Render("event/9"), "There is no event 9."))
 	uassert.True(t, strings.Contains(Render("event/x"), "not an event number"))
@@ -431,9 +436,9 @@ func TestRenderPages(cur realm, t *testing.T) {
 
 func TestHelpers(t *testing.T) {
 	uassert.Equal(t, "free", priceText(0))
-	uassert.Equal(t, "1 GNOT", priceText(1_000_000))
-	uassert.Equal(t, "0.000001 GNOT", priceText(1))
-	uassert.Equal(t, "12.05 GNOT", priceText(12_050_000))
+	uassert.Equal(t, "1\u00a0GNOT", priceText(1_000_000))
+	uassert.Equal(t, "0.000001\u00a0GNOT", priceText(1))
+	uassert.Equal(t, "12.05\u00a0GNOT", priceText(12_050_000))
 	uassert.Equal(t, "GAP", initials("Gnomes & Ale: Prague meetup"))
 	uassert.Equal(t, "*", initials("!!!"))
 	uassert.Equal(t, "a b", clean("  a \n b ", 10))

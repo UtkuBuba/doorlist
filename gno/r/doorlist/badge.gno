@@ -2,13 +2,14 @@ package doorlist
 
 import (
 	"crypto/sha256"
+	"encoding/base64"
 	"strconv"
 	"strings"
 )
 
 // badgeMarkdown draws an attendance badge for an event: a gnome hat in a
-// colour of its own, the event's initials and its date. It is an SVG data
-// URI, so gnoweb shows it without any server.
+// colour of its own, the event's initials and its date. It is a base64 SVG
+// data URI, so gnoweb shows it without any server.
 func badgeMarkdown(e *Event) string {
 	sum := sha256.Sum256([]byte(strconv.Itoa(e.ID) + "|" + e.Title))
 	hue := (int(sum[0])<<8 | int(sum[1])) % 360
@@ -24,7 +25,7 @@ func badgeMarkdown(e *Event) string {
 		initials(e.Title) + `</text>` +
 		`<text x="60" y="120" font-family="Verdana,sans-serif" font-size="10" text-anchor="middle" fill="hsl(` + h + `,30%,30%)">` +
 		strings.ToUpper(e.Start.Format("2 Jan 2006")) + `</text></svg>`
-	return "![" + inline(e.Title) + " badge](data:image/svg+xml," + uriEscape(svg) + ")"
+	return "![" + inline(e.Title) + " badge](data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(svg)) + ")"
 }
 
 // initials keeps up to three letters or digits, one per word.
@@ -45,33 +46,4 @@ func initials(title string) string {
 		return "*"
 	}
 	return out
-}
-
-// uriEscape percent-encodes what a data URI inside a markdown link may not
-// carry as is. The SVG is ours, so double quotes become single ones.
-func uriEscape(s string) string {
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		switch c := s[i]; c {
-		case '"':
-			b.WriteByte('\'')
-		case ' ':
-			b.WriteString("%20")
-		case '#':
-			b.WriteString("%23")
-		case '%':
-			b.WriteString("%25")
-		case '<':
-			b.WriteString("%3C")
-		case '>':
-			b.WriteString("%3E")
-		case '(':
-			b.WriteString("%28")
-		case ')':
-			b.WriteString("%29")
-		default:
-			b.WriteByte(c)
-		}
-	}
-	return b.String()
 }

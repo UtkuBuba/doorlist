@@ -495,6 +495,17 @@ func Stats(eventID int) (capacity, seats, waitlist, admitted int) {
 	return e.Capacity, e.seats, len(e.waitlist), e.admitted
 }
 
+// DoorWindow returns the open door's anchor, first slot start, end and slot
+// length, all empty when no door is open. The door screen polls it to see
+// that its OpenDoor transaction went through.
+func DoorWindow(eventID int) (anchor string, opensUnix, closesUnix, slotSeconds int64) {
+	e := getEvent(eventID)
+	if e == nil || e.door == nil {
+		return "", 0, 0, 0
+	}
+	return e.door.AnchorHex(), e.door.Opens().Unix(), e.door.Closes().Unix(), e.door.SlotSeconds()
+}
+
 // IsHost reports whether addr owns or co-hosts the event.
 func (e *Event) IsHost(addr address) bool {
 	if addr == e.Owner {
