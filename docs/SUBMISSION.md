@@ -45,4 +45,4 @@ Doorlist runs meetups end to end in one realm. Hosts create events from gnoweb; 
 Solo builder.
 
 ## Tests
-25 tests (`gno test ./p/... ./r/...`), a gnodev end-to-end script, and CI that also decodes the door screen's QR output with zbar.
+25 tests (`gno test ./p/... ./r/...`) and a gnodev end-to-end script. The QR encoders (Gno and the door screen's JavaScript port) were checked against libqrencode and decoded with zbar.

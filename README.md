@@ -210,8 +210,9 @@ check-in with fresh, stale, future and foreign codes, co-host permissions, a
 payment-bypass attempt through a code realm, every page, and markdown
 injection in titles and table cells, admissions by hand and their
 revocation, and a stranger farming badges at their own event without getting
-past a realm that trusts specific hosts. CI also decodes a code drawn by the door screen's
-encoder with zbar.
+past a realm that trusts specific hosts. The door screen's JavaScript
+encoder (`web/qr.js`) was checked against `p/qrcode` symbol by symbol and
+decoded with zbar.
 
 ## Credits
 
