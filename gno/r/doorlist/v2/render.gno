@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/agenda"
 	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/qrcode"
 	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/markdown/sanitize/v0"
@@ -35,6 +36,9 @@ func init(cur realm) {
 	router.HandleFunc("event/{id}", renderEvent)
 	router.HandleFunc("event/{id}/poster", renderPoster)
 	router.HandleFunc("event/{id}/guests", renderGuests)
+	router.HandleFunc("event/{id}/agenda", renderAgenda)
+	router.HandleFunc("event/{id}/feedback", renderFeedback)
+	router.HandleFunc("event/{id}/calendar", renderCalendar)
 	router.HandleFunc("ticket/{id}", renderTicket)
 	router.HandleFunc("u/{addr}", renderUser)
 	router.HandleFunc("host", renderHostGuide)
@@ -155,24 +159,15 @@ func renderEvent(res *mux.ResponseWriter, req *mux.Request) {
 	} else if !e.Cancelled && now.Before(e.End) {
 		b.WriteString("Happening now. At the door, scan the code on the screen. · ")
 	}
-	b.WriteString("[Your tickets](" + link(":u/YOUR_ADDRESS") + ") · [Poster](" + link(":event/"+id+"/poster") + ") · [Guest list](" + link(":event/"+id+"/guests") + ")\n\n")
+	b.WriteString("[Your tickets](" + link(":u/YOUR_ADDRESS") + ") · [Programme](" + link(":event/"+id+"/agenda") + ") · [Feedback](" +
+		link(":event/"+id+"/feedback") + ") · [Poster](" + link(":event/"+id+"/poster") + ") · [Guest list](" +
+		link(":event/"+id+"/guests") + ") · [Calendar](" + link(":event/"+id+"/calendar") + ")\n\n")
 
 	if e.Description != "" {
 		b.WriteString(sanitize.Block(e.Description) + "\n\n")
 	}
-	if len(e.Speakers) > 0 {
-		b.WriteString("## Programme\n\n")
-		for i, s := range e.Speakers {
-			b.WriteString(strconv.Itoa(i+1) + ". **" + inline(s.Name) + "**")
-			if s.Talk != "" {
-				b.WriteString(": " + inline(s.Talk))
-			}
-			if s.Addr != "" {
-				b.WriteString(" · [" + short(s.Addr) + "](" + link(":u/"+s.Addr.String()) + ")")
-			}
-			b.WriteString("\n")
-		}
-		b.WriteString("\n")
+	if md := e.agenda.Markdown(e.Start.Location()); md != "" {
+		b.WriteString("## Programme\n" + md + "\n")
 	}
 
 	if !e.Cancelled && now.Before(e.Start) {
@@ -207,8 +202,9 @@ func renderEvent(res *mux.ResponseWriter, req *mux.Request) {
 		b.WriteString(", [" + short(h) + "](" + link(":u/"+h.String()) + ")")
 	}
 	b.WriteString(". Hosts: [door screen](" + doorScreenFor(e) + ") · [admit by hand](" +
-		tx("Admit").AddArgs("eventID", id).URL() + ") · [add a speaker](" +
-		tx("AddSpeaker").AddArgs("eventID", id).URL() + ")")
+		tx("Admit").AddArgs("eventID", id).URL() + ") · [add a session](" +
+		tx("AddSession").AddArgs("eventID", id, "start", e.Start.Format(time.RFC3339), "minutes", "30").URL() + ") · [ask a poll](" +
+		tx("CreatePoll").AddArgs("eventID", id, "hours", "48").URL() + ")")
 	if w := e.Withdrawable(now); w > 0 {
 		b.WriteString(" · [withdraw " + priceText(w) + "](" + tx("Withdraw").AddArgs("eventID", id).URL() + ")")
 	}
@@ -281,6 +277,104 @@ func renderTicket(res *mux.ResponseWriter, req *mux.Request) {
 	if len(acts) > 0 {
 		b.WriteString(strings.Join(acts, " · ") + "\n")
 	}
+	res.Write(b.String())
+}
+
+func renderAgenda(res *mux.ResponseWriter, req *mux.Request) {
+	e := eventFromReq(res, req)
+	if e == nil {
+		return
+	}
+	id := strconv.Itoa(e.ID)
+	var b strings.Builder
+	b.WriteString("# Programme of " + inline(e.Title) + "\n\n")
+	b.WriteString(longWhen(e) + "\n")
+	if md := e.agenda.Markdown(e.Start.Location()); md != "" {
+		b.WriteString(md + "\n")
+	} else {
+		b.WriteString("\nNo sessions yet.\n\n")
+	}
+	b.WriteString("## Talk proposals\n\nAnyone can offer a talk; the hosts put accepted ones on the programme. ")
+	b.WriteString("[Propose a talk](" + tx("ProposeSession").AddArgs("eventID", id, "minutes", "20").URL() + ")\n\n")
+	pending := e.agenda.Proposals(agenda.Pending)
+	if len(pending) > 0 {
+		b.WriteString("| # | Talk | Speaker | Length | Hosts |\n|---|---|---|---|---|\n")
+		for _, p := range pending {
+			pid := strconv.Itoa(p.ID)
+			b.WriteString("| " + pid + " | " + cell(p.Title) + " | " + cell(p.Speaker) + " | " + strconv.Itoa(p.Minutes) + " min | [accept](" +
+				tx("AcceptProposal").AddArgs("eventID", id, "proposalID", pid, "start", e.Start.Format(time.RFC3339)).URL() + ") · [reject](" +
+				tx("RejectProposal").AddArgs("eventID", id, "proposalID", pid).URL() + ") |\n")
+		}
+		b.WriteString("\n")
+	}
+	if n := len(e.agenda.Proposals(agenda.Accepted)); n > 0 {
+		b.WriteString(strconv.Itoa(n) + " proposal(s) accepted into the programme.")
+	}
+	if n := len(e.agenda.Proposals(agenda.Rejected)); n > 0 {
+		b.WriteString(" " + strconv.Itoa(n) + " declined.")
+	}
+	b.WriteString("\n\n[Back to the event](" + link(":event/"+id) + ")\n")
+	res.Write(b.String())
+}
+
+func renderFeedback(res *mux.ResponseWriter, req *mux.Request) {
+	e := eventFromReq(res, req)
+	if e == nil {
+		return
+	}
+	now := time.Now()
+	id := strconv.Itoa(e.ID)
+	var b strings.Builder
+	b.WriteString("# Feedback on " + inline(e.Title) + "\n\n")
+	b.WriteString("> Only guests **checked in at the door with a door code** can rate sessions and vote, once each. ")
+	b.WriteString("A door code is shown only on the screen at the entrance, so these results come from people who were in the room.\n\n")
+	sessions := e.agenda.Sessions()
+	if len(sessions) > 0 {
+		b.WriteString("## Sessions\n\n| Session | Speaker | Rating | Rate |\n|---|---|---|---|\n")
+		for _, ss := range sessions {
+			sid := strconv.Itoa(ss.ID)
+			rate := "after it starts"
+			if !now.Before(ss.Start) && now.Before(e.End.Add(feedbackWindow)) {
+				var stars []string
+				for n := 1; n <= 5; n++ {
+					stars = append(stars, "["+strconv.Itoa(n)+"]("+tx("RateSession").AddArgs("eventID", id, "sessionID", sid, "stars", strconv.Itoa(n)).URL()+")")
+				}
+				rate = strings.Join(stars, " ")
+			} else if !now.Before(e.End.Add(feedbackWindow)) {
+				rate = "closed"
+			}
+			b.WriteString("| " + cell(ss.Title) + " | " + cell(ss.Speaker) + " | " + e.ratings.Stars(sid) + " | " + rate + " |\n")
+		}
+		b.WriteString("\n")
+	}
+	polls := e.polls.All()
+	if len(polls) > 0 {
+		b.WriteString("## Polls\n\n")
+		for _, p := range polls {
+			pid := strconv.Itoa(p.ID)
+			b.WriteString(p.Markdown(now, func(o int) string {
+				return tx("Vote").AddArgs("eventID", id, "pollID", pid, "option", strconv.Itoa(o)).URL()
+			}) + "\n")
+		}
+	}
+	if len(sessions) == 0 && len(polls) == 0 {
+		b.WriteString("Nothing to rate yet.\n\n")
+	}
+	b.WriteString("[Back to the event](" + link(":event/"+id) + ")\n")
+	res.Write(b.String())
+}
+
+func renderCalendar(res *mux.ResponseWriter, req *mux.Request) {
+	e := eventFromReq(res, req)
+	if e == nil {
+		return
+	}
+	var b strings.Builder
+	b.WriteString("# Add " + inline(e.Title) + " to your calendar\n\n")
+	b.WriteString("Save this as `event.ics` and open it, or use the download button on the [door screen page](" + doorScreenFor(e) + "&tools=1).\n\n")
+	b.WriteString("```\n" + EventICS(e.ID) + "```\n\n")
+	b.WriteString("Organisers: `GuestsCSV(" + strconv.Itoa(e.ID) + ")` returns the guest list as CSV for a spreadsheet.\n\n")
+	b.WriteString("[Back to the event](" + link(":event/"+strconv.Itoa(e.ID)) + ")\n")
 	res.Write(b.String())
 }
 

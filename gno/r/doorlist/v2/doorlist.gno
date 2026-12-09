@@ -23,7 +23,9 @@ import (
 	"strings"
 	"time"
 
+	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/agenda"
 	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorcode/v2"
+	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/feedback"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/ufmt/v0"
 )
@@ -33,7 +35,6 @@ const (
 	maxTitle       = 80
 	maxVenue       = 120
 	maxDescription = 2000
-	maxSpeakers    = 20
 	maxCoHosts     = 10
 	maxCapacity    = 5000
 	maxWaitlist    = 1000
@@ -90,18 +91,15 @@ type Ticket struct {
 	ListedAt  time.Time
 }
 
-// Speaker is a talk on the programme.
-type Speaker struct {
-	Name string
-	Talk string
-	Addr address // optional
-}
-
 // attendance is what is left of a guest's admissions once tickets are gone.
 type attendance struct {
 	count int    // admitted tickets
+	door  int    // of which checked in with a door code
 	by    string // how the first one got in
 }
+
+// feedbackWindow is how long after the end attendees can still rate.
+const feedbackWindow = 30 * 24 * time.Hour
 
 // Event is one gathering.
 type Event struct {
@@ -118,7 +116,6 @@ type Event struct {
 	NoShowBps   int64 // share of the price a no-show leaves to the owner
 	Owner       address
 	CoHosts     []address
-	Speakers    []Speaker
 	Cancelled   bool
 	CancelNote  string
 	CreatedAt   time.Time
@@ -133,6 +130,9 @@ type Event struct {
 	admitted  int
 	byHand    int
 	door      *doorcode.Door
+	agenda    agenda.Agenda    // sessions and talk proposals
+	ratings   feedback.Ratings // session ratings, by door-verified attendees
+	polls     feedback.Polls   // hosts' polls, voted by door-verified attendees
 
 	// ugnot accounting: the realm holds paidActive + paidWaitlist +
 	// paidAdmitted + paidHand + fee*noShowsRefunded - withdrawn for this event.
@@ -253,31 +253,114 @@ func RemoveCoHost(cur realm, eventID int, addr address) {
 	panic("not a co-host")
 }
 
-// AddSpeaker puts a talk on the programme. addr may be empty.
-func AddSpeaker(cur realm, eventID int, name, talk string, addr address) {
+// AddSession puts a session on the programme. start is RFC 3339 like the
+// event's; track is the room or stream ("" for a single track); speakerAddr
+// may be empty.
+func AddSession(cur realm, eventID int, title, speaker, track, start string, minutes int, speakerAddr address, abstract string) int {
 	e := mustEvent(eventID)
 	e.mustBeHost(cur.Previous().Address())
-	name, talk = clean(name, 60), clean(talk, 120)
-	if name == "" {
-		panic("speaker needs a name")
-	}
-	if addr != "" && !addr.IsValid() {
+	if speakerAddr != "" && !speakerAddr.IsValid() {
 		panic("invalid speaker address")
 	}
-	if len(e.Speakers) >= maxSpeakers {
-		panic("too many speakers")
+	ss, err := e.agenda.AddSession(title, speaker, track, speakerAddr, e.sessionTime(start), minutes, abstract)
+	if err != nil {
+		panic(err.Error())
 	}
-	e.Speakers = append(e.Speakers, Speaker{Name: name, Talk: talk, Addr: addr})
+	return ss.ID
 }
 
-// RemoveSpeaker removes the speaker at position index (1-based).
-func RemoveSpeaker(cur realm, eventID, index int) {
+// RemoveSession takes a session off the programme.
+func RemoveSession(cur realm, eventID, sessionID int) {
 	e := mustEvent(eventID)
 	e.mustBeHost(cur.Previous().Address())
-	if index < 1 || index > len(e.Speakers) {
-		panic("no such speaker")
+	if err := e.agenda.RemoveSession(sessionID); err != nil {
+		panic(err.Error())
 	}
-	e.Speakers = append(e.Speakers[:index-1], e.Speakers[index:]...)
+}
+
+// ProposeSession offers a talk; anyone can, before the event ends. The
+// hosts accept it into the programme or reject it.
+func ProposeSession(cur realm, eventID int, title, speaker string, minutes int, abstract string) int {
+	e := mustEvent(eventID)
+	e.mustBeLive()
+	p, err := e.agenda.Propose(cur.Previous().Address(), title, speaker, minutes, abstract, time.Now())
+	if err != nil {
+		panic(err.Error())
+	}
+	chain.Emit("Proposed", "id", strconv.Itoa(e.ID), "proposal", strconv.Itoa(p.ID))
+	return p.ID
+}
+
+// AcceptProposal puts a proposal on the programme at start, in track.
+func AcceptProposal(cur realm, eventID, proposalID int, track, start string) int {
+	e := mustEvent(eventID)
+	e.mustBeHost(cur.Previous().Address())
+	ss, err := e.agenda.Accept(proposalID, track, e.sessionTime(start))
+	if err != nil {
+		panic(err.Error())
+	}
+	return ss.ID
+}
+
+// RejectProposal declines a proposal, with an optional note for its author.
+func RejectProposal(cur realm, eventID, proposalID int, note string) {
+	e := mustEvent(eventID)
+	e.mustBeHost(cur.Previous().Address())
+	if err := e.agenda.Reject(proposalID, note); err != nil {
+		panic(err.Error())
+	}
+}
+
+// RateSession gives a session 1 to 5 stars. Only guests checked in with a
+// door code can rate, once the session has started and until 30 days after
+// the event; rating again replaces the earlier rating.
+func RateSession(cur realm, eventID, sessionID, stars int) {
+	e := mustEvent(eventID)
+	voter := cur.Previous().Address()
+	e.mustBeDoorVerified(voter)
+	ss, ok := e.agenda.Session(sessionID)
+	if !ok {
+		panic("no such session")
+	}
+	now := time.Now()
+	if now.Before(ss.Start) {
+		panic("this session has not started yet")
+	}
+	if !now.Before(e.End.Add(feedbackWindow)) {
+		panic("feedback for this event has closed")
+	}
+	if err := e.ratings.Rate(strconv.Itoa(sessionID), voter, stars); err != nil {
+		panic(err.Error())
+	}
+}
+
+// CreatePoll asks door-verified attendees a question. options are separated
+// by "|"; the poll stays open for hours (1 to 720).
+func CreatePoll(cur realm, eventID int, question, options string, hours int) int {
+	e := mustEvent(eventID)
+	e.mustBeHost(cur.Previous().Address())
+	if e.Cancelled {
+		panic("the event was cancelled")
+	}
+	if hours < 1 || hours > 720 {
+		panic("a poll stays open 1 to 720 hours")
+	}
+	p, err := e.polls.Create(question, strings.Split(options, "|"), time.Now().Add(time.Duration(hours)*time.Hour))
+	if err != nil {
+		panic(err.Error())
+	}
+	return p.ID
+}
+
+// Vote answers a poll (1-based option). Only guests checked in with a door
+// code can vote, once each.
+func Vote(cur realm, eventID, pollID, option int) {
+	e := mustEvent(eventID)
+	voter := cur.Previous().Address()
+	e.mustBeDoorVerified(voter)
+	if err := e.polls.Vote(pollID, voter, option, time.Now()); err != nil {
+		panic(err.Error())
+	}
 }
 
 // CancelEvent calls the event off before anyone has been admitted. Every
@@ -378,7 +461,8 @@ func Revoke(cur realm, ticketID string) {
 	if t.Status != Admitted {
 		panic("this ticket is not admitted")
 	}
-	if t.AdmittedBy != "door" {
+	wasDoor := t.AdmittedBy == "door"
+	if !wasDoor {
 		e.byHand--
 	}
 	if t.Confirmed {
@@ -394,7 +478,7 @@ func Revoke(cur realm, ticketID string) {
 	e.admitted--
 	e.active++
 	e.paidActive += t.Paid
-	e.unattend(t.Holder)
+	e.unattend(t.Holder, wasDoor)
 	chain.Emit("Revoked", "ticket", t.ID)
 }
 
@@ -678,6 +762,81 @@ func AdmittedBy(eventID int, addr address) string {
 	return ""
 }
 
+// DoorVerified reports whether addr was checked in at the event with a door
+// code, not only by a host's hand. Ratings and polls are limited to them.
+func DoorVerified(eventID int, addr address) bool {
+	e := getEvent(eventID)
+	if e == nil {
+		return false
+	}
+	a := e.attendance(addr)
+	return a != nil && a.door > 0
+}
+
+// SessionRating returns a session's mean rating times ten and the number of
+// ratings.
+func SessionRating(eventID, sessionID int) (tenths, count int) {
+	e := getEvent(eventID)
+	if e == nil {
+		return 0, 0
+	}
+	return e.ratings.Average(strconv.Itoa(sessionID))
+}
+
+// PollResult returns a poll's question, options and vote counts.
+func PollResult(eventID, pollID int) (question string, options []string, counts []int) {
+	e := getEvent(eventID)
+	if e == nil {
+		return "", nil, nil
+	}
+	p, ok := e.polls.Get(pollID)
+	if !ok {
+		return "", nil, nil
+	}
+	return p.Question, p.Options, p.Counts
+}
+
+// EventICS is the event, and every session of its programme, as an
+// iCalendar file (RFC 5545).
+func EventICS(eventID int) string {
+	e := mustEvent(eventID)
+	var b strings.Builder
+	b.WriteString("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Doorlist//gno.land//EN\r\nCALSCALE:GREGORIAN\r\n")
+	vevent(&b, "doorlist-"+strconv.Itoa(e.ID)+"@gno.land", e.Title, e.Venue, e.Description, e.Start, e.End, e.Cancelled)
+	for _, ss := range e.agenda.Sessions() {
+		desc := ss.Abstract
+		if ss.Speaker != "" {
+			desc = ss.Speaker + ". " + desc
+		}
+		where := e.Venue
+		if ss.Track != "" {
+			where = ss.Track + ", " + e.Venue
+		}
+		vevent(&b, "doorlist-"+strconv.Itoa(e.ID)+"-s"+strconv.Itoa(ss.ID)+"@gno.land", ss.Title, where, desc, ss.Start, ss.End(), e.Cancelled)
+	}
+	b.WriteString("END:VCALENDAR\r\n")
+	return b.String()
+}
+
+// GuestsCSV lists the event's tickets for its organisers: ticket, holder,
+// state, how and when it was admitted.
+func GuestsCSV(eventID int) string {
+	e := mustEvent(eventID)
+	var b strings.Builder
+	b.WriteString("ticket,holder,state,admitted_by,admitted_at_utc,confirmed\n")
+	e.tickets.Iterate("", "", func(_ string, v any) bool {
+		t := v.(*Ticket)
+		at := ""
+		if t.Status == Admitted {
+			at = t.AdmittedAt.UTC().Format(time.RFC3339)
+		}
+		b.WriteString(t.ID + "," + t.Holder.String() + "," + t.Status.String() + "," + t.AdmittedBy + "," + at + "," +
+			strconv.FormatBool(t.Confirmed) + "\n")
+		return false
+	})
+	return b.String()
+}
+
 // HasTicket reports whether addr holds a seat (used or not) for the event.
 func HasTicket(eventID int, addr address) bool {
 	e := getEvent(eventID)
@@ -864,16 +1023,22 @@ func (e *Event) admit(guest address, by string) *Ticket {
 		addTo(&badges, guest, e.ID)
 	}
 	a.count++
+	if by == "door" {
+		a.door++
+	}
 	chain.Emit("Admitted", "ticket", t.ID, "guest", guest.String(), "by", by)
 	return t
 }
 
-func (e *Event) unattend(guest address) {
+func (e *Event) unattend(guest address, door bool) {
 	a := e.attendance(guest)
 	if a == nil {
 		return
 	}
 	a.count--
+	if door {
+		a.door--
+	}
 	if a.count <= 0 {
 		e.attendees.Remove(guest.String())
 		removeFrom(&badges, guest, e.ID)
@@ -993,6 +1158,52 @@ func (e *Event) mustBeHost(addr address) {
 	if !e.IsHost(addr) {
 		panic("only a host can do this")
 	}
+}
+
+func (e *Event) mustBeDoorVerified(addr address) {
+	a := e.attendance(addr)
+	if a == nil || a.door == 0 {
+		panic("only guests checked in at the door with a door code can take part")
+	}
+}
+
+// sessionTime parses a session's start and keeps it inside the event.
+func (e *Event) sessionTime(start string) time.Time {
+	t, err := time.Parse(time.RFC3339, strings.TrimSpace(start))
+	if err != nil {
+		panic("start must look like 2026-12-16T18:30:00+01:00")
+	}
+	if t.Before(e.Start) || !t.Before(e.End) {
+		panic("a session must start during the event")
+	}
+	return t
+}
+
+func vevent(b *strings.Builder, uid, summary, location, desc string, start, end time.Time, cancelled bool) {
+	const f = "20060102T150405Z"
+	b.WriteString("BEGIN:VEVENT\r\nUID:" + uid + "\r\nDTSTAMP:" + start.UTC().Format(f) +
+		"\r\nDTSTART:" + start.UTC().Format(f) + "\r\nDTEND:" + end.UTC().Format(f) +
+		"\r\nSUMMARY:" + icsText(summary) + "\r\n")
+	if location != "" {
+		b.WriteString("LOCATION:" + icsText(location) + "\r\n")
+	}
+	if desc != "" {
+		b.WriteString("DESCRIPTION:" + icsText(desc) + "\r\n")
+	}
+	if cancelled {
+		b.WriteString("STATUS:CANCELLED\r\n")
+	}
+	b.WriteString("END:VEVENT\r\n")
+}
+
+// icsText escapes text for an iCalendar value and keeps it on one line.
+func icsText(s string) string {
+	r := strings.NewReplacer("\\", "\\\\", ";", "\\;", ",", "\\,", "\r", "", "\n", "\\n")
+	s = r.Replace(s)
+	if len(s) > 900 {
+		s = s[:900]
+	}
+	return s
 }
 
 func (e *Event) mustBeUpcoming() {

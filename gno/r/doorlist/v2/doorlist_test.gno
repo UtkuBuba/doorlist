@@ -399,6 +399,101 @@ func TestLimitsAndOldListings(cur realm, t *testing.T) {
 	uassert.False(t, listed)
 }
 
+func TestAgendaProposalsAndDoorOnlyFeedback(cur realm, t *testing.T) {
+	reset(cur)
+	testing.SetRealm(user(host))
+	testing.SetOriginSend(nil)
+	id := CreateEvent(cross(cur), evTitle, evVenue, start, 2*24*60, 50, 0, 1, 0, 0, evDesc) // two days
+	uassert.AbortsWithMessage(t, cur, "a session must start during the event", func(cur realm) {
+		AddSession(cur, id, "Too early", "", "", "2026-12-16T08:00:00+01:00", 30, "", "")
+	})
+	keynote := AddSession(cross(cur), id, "Keynote", "Ada", "Main hall", start, 45, "", "")
+	workshop := AddSession(cross(cur), id, "Workshop", "Bo", "Room B", "2026-12-17T10:00:00+01:00", 90, "", "")
+
+	// anyone proposes; a host accepts one into the programme and declines another
+	testing.SetRealm(user(carol))
+	testing.SetOriginSend(nil)
+	p1 := ProposeSession(cross(cur), id, "Badges as permissions", "Carol", 20, "How realms read attendance.")
+	p2 := ProposeSession(cross(cur), id, "Off topic", "Carol", 20, "")
+	uassert.AbortsWithMessage(t, cur, "only a host can do this", func(cur realm) {
+		AcceptProposal(cur, id, p1, "Room B", "2026-12-16T19:30:00+01:00")
+	})
+	testing.SetRealm(user(host))
+	testing.SetOriginSend(nil)
+	AcceptProposal(cross(cur), id, p1, "Room B", "2026-12-16T19:30:00+01:00")
+	RejectProposal(cross(cur), id, p2, "Maybe next time")
+	agendaPage := Render("event/1/agenda")
+	uassert.True(t, strings.Contains(agendaPage, "### Wednesday 16 December"), agendaPage)
+	uassert.True(t, strings.Contains(agendaPage, "### Thursday 17 December"), agendaPage)
+	uassert.True(t, strings.Contains(agendaPage, "**Badges as permissions** | Carol |"), agendaPage)
+	uassert.True(t, strings.Contains(agendaPage, "1 proposal(s) accepted"), agendaPage)
+
+	// alice is checked in with a door code, bob only by a host's hand
+	for _, g := range []address{alice, bob} {
+		testing.SetRealm(user(g))
+		testing.SetOriginSend(nil)
+		GetTicket(cross(cur), id)
+	}
+	opens := eventStart().Add(-10 * time.Minute)
+	testing.SetRealm(user(host))
+	testing.SetOriginSend(nil)
+	OpenDoor(cross(cur), id, doorcode.Anchor(seed, 100), opens.Unix(), 60, 100)
+	at(opens.Add(2*time.Minute + 5*time.Second))
+	testing.SetRealm(user(alice))
+	testing.SetOriginSend(nil)
+	CheckIn(cross(cur), id, doorcode.CodeAt(seed, 100, 2))
+	testing.SetRealm(user(host))
+	testing.SetOriginSend(nil)
+	Admit(cross(cur), id, bob)
+	uassert.True(t, DoorVerified(id, alice))
+	uassert.False(t, DoorVerified(id, bob))
+	poll := CreatePoll(cross(cur), id, "Next topic?", "Realms|Packages|Gas", 48)
+
+	at(eventStart().Add(time.Hour))
+	testing.SetRealm(user(bob))
+	testing.SetOriginSend(nil)
+	uassert.AbortsWithMessage(t, cur, "only guests checked in at the door with a door code can take part", func(cur realm) { RateSession(cur, id, keynote, 5) })
+	uassert.AbortsWithMessage(t, cur, "only guests checked in at the door with a door code can take part", func(cur realm) { Vote(cur, id, poll, 1) })
+	testing.SetRealm(user(carol)) // never came
+	testing.SetOriginSend(nil)
+	uassert.AbortsWithMessage(t, cur, "only guests checked in at the door with a door code can take part", func(cur realm) { Vote(cur, id, poll, 1) })
+
+	testing.SetRealm(user(alice))
+	testing.SetOriginSend(nil)
+	RateSession(cross(cur), id, keynote, 4)
+	RateSession(cross(cur), id, keynote, 5) // replaces
+	uassert.AbortsWithMessage(t, cur, "this session has not started yet", func(cur realm) { RateSession(cur, id, workshop, 5) })
+	Vote(cross(cur), id, poll, 2)
+	uassert.AbortsWithMessage(t, cur, "feedback: you have already voted", func(cur realm) { Vote(cur, id, poll, 1) })
+	tenths, n := SessionRating(id, keynote)
+	uassert.Equal(t, 50, tenths)
+	uassert.Equal(t, 1, n)
+	_, opts, counts := PollResult(id, poll)
+	uassert.Equal(t, 3, len(opts))
+	uassert.Equal(t, 1, counts[1])
+	fb := Render("event/1/feedback")
+	uassert.True(t, strings.Contains(fb, "5.0 ★ (1)"), fb)
+	uassert.True(t, strings.Contains(fb, "checked in at the door with a door code"), fb)
+
+	// calendar and guest list exports
+	ics := EventICS(id)
+	uassert.True(t, strings.HasPrefix(ics, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"), ics)
+	uassert.True(t, strings.Contains(ics, "SUMMARY:Gnomes & Ale: Prague meetup\r\n"), ics)
+	uassert.True(t, strings.Contains(ics, "DTSTART:20261216T173000Z"), ics)
+	uassert.True(t, strings.Contains(ics, "LOCATION:Room B\\, U Fleku\\, Prague"), ics)
+	uassert.Equal(t, 4, strings.Count(ics, "BEGIN:VEVENT")) // the event and three sessions
+	csv := GuestsCSV(id)
+	uassert.True(t, strings.HasPrefix(csv, "ticket,holder,state,admitted_by,admitted_at_utc,confirmed\n1-1,"), csv)
+	uassert.True(t, strings.Contains(csv, ",admitted,door,"), csv)
+	uassert.True(t, strings.Contains(Render("event/1/calendar"), "BEGIN:VCALENDAR"))
+
+	// a session can come off the programme
+	testing.SetRealm(user(host))
+	testing.SetOriginSend(nil)
+	RemoveSession(cross(cur), id, keynote)
+	uassert.False(t, strings.Contains(Render("event/1/agenda"), "Keynote"))
+}
+
 func TestCancelRefundsInFull(cur realm, t *testing.T) {
 	reset(cur)
 	testing.SetRealm(user(host))
@@ -508,7 +603,7 @@ func TestHostsAndHandAdmission(cur realm, t *testing.T) {
 	testing.SetRealm(user(cohst))
 	testing.SetOriginSend(nil)
 	uassert.AbortsWithMessage(t, cur, "hosts can admit by hand from 30 minutes before the start", func(cur realm) { Admit(cur, id, alice) })
-	AddSpeaker(cross(cur), id, "Ada", "Realms that other realms import", alice)
+	AddSession(cross(cur), id, "Realms that other realms import", "Ada", "", start, 30, alice, "")
 	uassert.AbortsWithMessage(t, cur, "only the event owner can do this", func(cur realm) { CancelEvent(cur, id, "") })
 
 	at(eventStart().Add(-20 * time.Minute))
