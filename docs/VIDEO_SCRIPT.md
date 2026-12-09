@@ -14,7 +14,7 @@ checked in on gno.land. Photograph it for a friend at home, and it's dead
 before they can use it. This is Doorlist."
 
 ## 0:15–0:35 · The problem
-**Screen:** Doorlist home page in gnoweb (`/r/<addr>/doorlist`).
+**Screen:** Doorlist home page in gnoweb (`/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist`).
 **Say:** "Meetups on gno.land run on spreadsheets and sign-up forms, and
 'proof of attendance' usually means 'clicked a link'. Doorlist puts the whole
 event in one realm: tickets, waitlist, payment, the door, and a badge that

@@ -1,6 +1,6 @@
 # DoraHacks BUIDL texts (copy and paste)
 
-Replace `<ADDRESS>`, `<TX>`, `<YOUTUBE>` and `<GITHUB>` after deploying.
+Deployed on Onyx (`onyx-1`) on 9 December 2026. Only the video link is still to fill in.
 
 ## Name
 Doorlist
@@ -12,13 +12,17 @@ Events on gno.land with a door that knows who came: tickets, a rotating QR check
 Doorlist runs meetups end to end in one realm. Hosts create events from gnoweb; guests take free or paid tickets (GNOT held by the realm until the event is over) and join a waitlist that moves up by itself. At the venue a door screen shows a QR code that changes every 30 seconds: scanning it opens a gnoweb transaction link that checks the guest in. The codes come from a SHA-256 hash chain whose end is the only thing on chain, so a photo sent to someone at home expires within a minute or two. Every guest who comes gets an on-chain badge that any realm can check with `HasAttended`. The QR codes on gnoweb pages are drawn on chain by a QR encoder written in pure Gno, which matches libqrencode byte for byte.
 
 ## Links
-- Live realm (Onyx): https://onyx.testnets.gno.land/r/<ADDRESS>/doorlist
-- Packages: https://onyx.testnets.gno.land/p/<ADDRESS>/qrcode · https://onyx.testnets.gno.land/p/<ADDRESS>/doorcode
-- Example consumer realm: https://onyx.testnets.gno.land/r/<ADDRESS>/regulars
+- Live realm (Onyx): https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist
+- Packages: https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode · https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode
+- Example consumer realm: https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars
 - Door screen: https://utkububa.github.io/doorlist/door.html
-- Repository: https://github.com/<GITHUB>/doorlist
+- Repository: https://github.com/UtkuBuba/doorlist
 - Demo video: <YOUTUBE>
-- Deploy transaction: <TX>
+- Deploy transactions (onyx-1, deployer g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949):
+  - p/qrcode `8b8RitgWCKObvDusjIz5IuYlL5ayCxM8kmo6ReWz1JU=` (height 1727153)
+  - p/doorcode `UgvNdHwZtQIOkRBeMmyjJtbois131JQncqe09SZJBco=` (1727155)
+  - r/doorlist `phfbFTyqRp7oxUwzs+Nbv0c/BBxozvwwFelF1YN2Fzw=` (1727157)
+  - r/regulars `MAdaQsGTwTfQO/vKLff/C+ahv1IntWzmpvBs084bYFg=` (1727159)
 
 ## What it does (longer, for the "details" field)
 

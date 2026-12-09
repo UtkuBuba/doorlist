@@ -15,9 +15,10 @@ QR codes on its pages are drawn on chain.
 
 | | |
 |---|---|
-| Live realm (Onyx testnet) | `https://onyx.testnets.gno.land/r/<ADDRESS>/doorlist` |
+| Live realm (Onyx testnet) | [https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist) |
+| Packages | [`p/qrcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode) · [`p/doorcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode) · example realm [`r/regulars`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars) |
 | Door screen | https://utkububa.github.io/doorlist/door.html (opened from an event page) |
-| Demo video | `<YOUTUBE LINK>` |
+| Demo video | *(link added after recording)* |
 
 ## What a guest sees
 
@@ -107,7 +108,7 @@ phone, and the point of Doorlist is that gnoweb and a wallet are enough. So:
 ## Using attendance in your own realm
 
 ```go
-import "gno.land/r/<ADDRESS>/doorlist"
+import "gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist"
 
 const organiser address = "g1..." // a host you trust
 
@@ -129,7 +130,7 @@ Read API (no transaction needed): `HasAttended(eventID, addr)`,
 And a QR code in any page:
 
 ```go
-import "gno.land/p/<ADDRESS>/qrcode"
+import "gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode"
 
 func Render(string) string {
 	q, _ := qrcode.EncodeWithMask("https://gno.land/r/demo/boards", qrcode.Medium, 3)
