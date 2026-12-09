@@ -1,0 +1,187 @@
+1
+00:00:00,000 --> 00:00:02,670
+This QR code changes every thirty seconds.
+
+2
+00:00:02,720 --> 00:00:06,232
+Scan it at the door, and you're
+checked in on gno.land.
+
+3
+00:00:06,282 --> 00:00:11,283
+Send a photo of it to a friend at home, and
+it's stale before they can use it.
+
+4
+00:00:11,333 --> 00:00:12,384
+This is Doorlist.
+
+5
+00:00:18,734 --> 00:00:22,114
+Meetups usually run on
+spreadsheets and sign-up forms,
+
+6
+00:00:22,164 --> 00:00:25,480
+and proof of attendance means
+someone clicked a link.
+
+7
+00:00:25,530 --> 00:00:28,212
+Doorlist puts the whole
+event in one realm:
+
+8
+00:00:28,262 --> 00:00:33,483
+tickets, a waitlist, payments, the door
+itself, and a badge other realms can trust.
+
+9
+00:00:33,533 --> 00:00:34,690
+There's no backend.
+
+10
+00:00:34,740 --> 00:00:37,675
+Every page you'll see is
+rendered by the realm.
+
+11
+00:00:39,725 --> 00:00:41,724
+Hosting takes one transaction.
+
+12
+00:00:41,774 --> 00:00:46,776
+The host fills in a title, a venue, the
+start time and a price, and signs.
+
+13
+00:00:46,826 --> 00:00:51,214
+The event page shows the date, the
+seats left, and the programme.
+
+14
+00:00:51,264 --> 00:00:54,492
+And this poster's QR code is
+generated on chain,
+
+15
+00:00:54,542 --> 00:00:56,950
+by a QR encoder written in pure Gno.
+
+16
+00:00:57,000 --> 00:00:59,476
+It matches libqrencode byte for byte.
+
+17
+00:01:02,526 --> 00:01:05,161
+A guest scans the poster
+and takes a ticket.
+
+18
+00:01:05,211 --> 00:01:07,968
+One GNOT goes into the
+realm, not to the host.
+
+19
+00:01:08,018 --> 00:01:12,972
+If plans change, they can give the ticket back
+for a full refund before the start,
+
+20
+00:01:13,022 --> 00:01:17,000
+and the first person on the waitlist
+takes the seat automatically.
+
+21
+00:01:18,850 --> 00:01:21,528
+On the day, the host opens
+the door screen.
+
+22
+00:01:21,578 --> 00:01:25,017
+It creates a secret seed that
+never leaves this laptop,
+
+23
+00:01:25,067 --> 00:01:27,365
+and puts only a fingerprint on chain:
+
+24
+00:01:27,415 --> 00:01:29,395
+the end of a SHA-256 hash chain.
+
+25
+00:01:29,445 --> 00:01:33,138
+Every thirty seconds, the screen
+reveals the previous link.
+
+26
+00:01:33,188 --> 00:01:38,403
+The guest scans it, and the check-in
+transaction opens with the code already filled
+
+27
+00:01:38,453 --> 00:01:38,593
+in.
+
+28
+00:01:38,643 --> 00:01:42,527
+The realm hashes the code forward to
+the last one it accepted.
+
+29
+00:01:42,577 --> 00:01:44,176
+If it matches, they're in.
+
+30
+00:01:44,226 --> 00:01:48,998
+Nobody can compute the next code, and an
+old one goes stale within a minute.
+
+31
+00:01:53,048 --> 00:01:58,201
+Everyone who walks in gets a badge, and any
+realm can read it with a single call.
+
+32
+00:01:58,251 --> 00:02:03,469
+Since anyone can host an event, this wall only
+counts events from hosts it trusts.
+
+33
+00:02:03,519 --> 00:02:07,708
+So a stranger who admits a friend at
+their own party gets nowhere,
+
+34
+00:02:07,758 --> 00:02:09,507
+while a real guest can sign.
+
+35
+00:02:11,357 --> 00:02:15,218
+Ticket money stays in the realm
+until the event is over,
+
+36
+00:02:15,268 --> 00:02:18,360
+so a host can't admit a
+friend early and run.
+
+37
+00:02:18,410 --> 00:02:22,410
+Hosts can admit people by hand, or
+take an admission back.
+
+38
+00:02:22,460 --> 00:02:24,785
+Doorlist is three reusable pieces:
+
+39
+00:02:24,835 --> 00:02:28,695
+a QR encoder, a rotating door
+code, and the event realm.
+
+40
+00:02:28,745 --> 00:02:32,466
+All open source, tested, and
+live on the Onyx testnet.

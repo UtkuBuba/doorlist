@@ -1,0 +1,28 @@
+name: gno test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.25" }
+      - name: build gno from the mainnet line (what onyx runs)
+        run: |
+          git clone --depth 1 -b chain/mainnet https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno"
+          cd "$RUNNER_TEMP/gno" && GOTOOLCHAIN=auto go build -o "$RUNNER_TEMP/bin/gno" ./gnovm/cmd/gno
+      - name: test
+        working-directory: gno
+        env: { GNOROOT: "${{ runner.temp }}/gno" }
+        run: '"$RUNNER_TEMP/bin/gno" test ./p/... ./r/...'
+      - name: door screen QR encoder decodes
+        run: |
+          sudo apt-get install -y zbar-tools >/dev/null
+          node -e '
+            const QR = require("./web/qr.js"), fs = require("fs");
+            const text = "https://onyx.testnets.gno.land/r/g1example/doorlist$help&func=CheckIn&eventID=1&code=00112233445566778899aabbccddeeff";
+            const q = QR.encode(text, "M"), s = 4, b = 4, n = q.size, dim = (n + 2 * b) * s;
+            let px = "P1\n" + dim + " " + dim + "\n";
+            for (let y = 0; y < dim; y++) { const row = []; for (let x = 0; x < dim; x++) row.push(q.get(Math.floor(x / s) - b, Math.floor(y / s) - b) ? 1 : 0); px += row.join(" ") + "\n"; }
+            fs.writeFileSync("q.pbm", px); fs.writeFileSync("want.txt", text);'
+          test "$(zbarimg -q --raw q.pbm)" = "$(cat want.txt)"

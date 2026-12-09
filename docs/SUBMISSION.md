@@ -6,43 +6,44 @@ Deployed on Onyx (`onyx-1`) on 9 December 2026.
 Doorlist
 
 ## Tagline (one line)
-Events on gno.land with a door that knows who came: tickets, a rotating QR check-in, and badges other realms can read.
+Events on gno.land with a door that knows who came: GRC721 tickets, a rotating QR check-in, and feedback only people who were in the room can give.
 
 ## Short description
-Doorlist runs meetups end to end in one realm. Hosts create events from gnoweb; guests take free or paid tickets (GNOT held by the realm until the event is over) and join a waitlist that moves up by itself. At the venue a door screen shows a QR code that changes every 30 seconds: scanning it opens a gnoweb transaction link that checks the guest in. The codes come from a SHA-256 hash chain whose end is the only thing on chain, so a photo sent to someone at home expires within a minute or two. Every guest who comes gets an on-chain badge that any realm can check with `HasAttended`. The QR codes on gnoweb pages are drawn on chain by a QR encoder written in pure Gno, which matches libqrencode byte for byte.
+Doorlist runs meetups end to end in one realm. Hosts create an event from gnoweb with a programme over days and tracks, and anyone can propose a talk. Guests take free or paid tickets: every ticket is a GRC721 token, the money stays in the realm until the event is over, a waitlist fills freed seats by itself, and tickets change hands only on a resale desk capped at face value plus the event's markup. At the venue a door screen shows a QR code that changes every 30 seconds; scanning it opens a gnoweb transaction link that checks the guest in. The codes come from a SHA-256 hash chain whose end is the only thing on chain, so an admission means the guest was seen at the door. That is what makes the last part possible: **only guests checked in at the door can rate the sessions and vote in the host's polls, one voice each.** Attendance is readable by any realm; the QR codes on gnoweb pages are drawn on chain by a QR encoder written in pure Gno.
 
 ## Links
-- Live realm (Onyx): https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist
-- Packages: https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode · https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode
-- Example consumer realm: https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars
+- Live realm (Onyx): https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2
+- Try it now: Judges' table https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/1 and its demo door https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=1&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=12f9838fb84a7faa698aeb4e115365f3&opens=1796800500&slot=300&slots=25113 (free, open until 2027-03-06)
+- Packages: /p/…/qrcode, /p/…/doorcode/v2, /p/…/agenda, /p/…/feedback; second realm reading attendance: /r/…/regulars/v2
 - Door screen: https://utkububa.github.io/doorlist/door.html
 - Repository: https://github.com/UtkuBuba/doorlist
-- Demo video: https://youtu.be/iC7OMAEAFy8
-- Deploy transactions (onyx-1, deployer g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949):
-  - p/qrcode `8b8RitgWCKObvDusjIz5IuYlL5ayCxM8kmo6ReWz1JU=` (height 1727153)
-  - p/doorcode `UgvNdHwZtQIOkRBeMmyjJtbois131JQncqe09SZJBco=` (1727155)
-  - r/doorlist `phfbFTyqRp7oxUwzs+Nbv0c/BBxozvwwFelF1YN2Fzw=` (1727157)
-  - r/regulars `MAdaQsGTwTfQO/vKLff/C+ahv1IntWzmpvBs084bYFg=` (1727159)
+- Demo video: https://youtu.be/iC7OMAEAFy8 (English captions; recorded on v1, whose flows v2 keeps)
+- Deploy transactions: realm `vDhVNqtYN582N1BlPxVTLPvocEoYJcrGK+46Q/9DfG0=` (block 1729721); packages doorcode/v2 `n/fP7+NfbNE66QtACT91kkZrokrQZ7G9zjwo/jZErlc=` (1729707), agenda `r+NAYxyrxXJY4wm66ZtTMzV+P03/3AoAcEBnuZ4g3PY=` (1729712), feedback `9yzC1h10FuSKcu6kVpejnpFcytT2YI4DwhKseTCOAYM=` (1729716), regulars/v2 `3KF4JTjOdgZpwRT4fgXGbaIiMQ2WXlgcy8fDj5ske94=` (1729725); v1 in blocks 1727153–1727159
 
 ## What it does (longer, for the "details" field)
 
-**For guests**: open the event page, take a ticket (signed in the wallet, price attached for paid events), scan the door screen at the venue, confirm. A badge appears on your page.
+**For guests** (no terminal: gnoweb + Adena): open the event page, take a ticket, scan the door screen at the venue, confirm. The ticket page shows it stamped ADMITTED and a badge appears on your page. Afterwards, rate the talks and vote in the polls; only door-checked guests can. Plans changed? Give the ticket back for a full refund before the start, or list it on the resale desk.
 
-**For hosts**: create the event, add speakers and co-hosts, print the poster (its QR is rendered on chain), open the door screen on a laptop at the entrance, admit anyone without a phone by hand, withdraw what admitted guests paid. Guests can return tickets for a full refund until the start; cancelling refunds everyone.
+**For hosts**: create the event with seats, price, tickets per address, a resale markup cap and a no-show fee; build the programme (days, tracks, sessions) and accept or decline talk proposals; print the poster (its QR is rendered on chain); open the door screen on a laptop at the entrance (green flash, chime and vibration on each admission, works offline); admit anyone without a phone by hand (they confirm it later); ask polls; download the calendar (.ics) and the guest list (.csv); withdraw what the event earned after it ends.
 
-**For builders**: three reusable pieces.
-- `p/qrcode`: QR Code encoder and SVG renderer in pure Gno (versions 1–40, L/M/Q/H). Put a scannable QR in any `Render`.
-- `p/doorcode`: rotating presence codes from a hash chain, with a checkpoint so a check is a few hashes.
-- `r/doorlist` read API: `HasAttended`, `AttendanceCount`, `EventsAttended`, `HasTicket`, `IsHost`, `Stats`. `r/regulars` shows a realm gating a feature on attendance in three lines.
+**For builders**: four reusable packages and a read API.
+- `p/qrcode`: QR Code encoder and SVG renderer in pure Gno, byte for byte like libqrencode.
+- `p/doorcode/v2`: rotating presence codes from a hash chain.
+- `p/agenda`: programme with tracks and talk proposals.
+- `p/feedback`: ratings and one-vote polls, eligibility left to the caller.
+- `r/doorlist/v2` read API: `HasAttended`, `DoorVerified`, `AttendedHostedBy`, `Token()` (read-only GRC721), `SessionRating`, `PollResult`, `EventICS`, `GuestsCSV`. `r/regulars/v2` is a second realm that lets only door-checked guests of trusted hosts sign its wall.
 
 ## How it uses Gno
-- Gnoweb is the whole frontend: `Render` with `p/nt/mux` routes, GnoConnect transaction links (`$help&func=...&.send=...`) for every action, SVG images drawn in the realm.
-- Cross-realm reads: other realms import the realm and call its read functions.
-- Payments follow the `IsUserCall()` + exact `OriginSend()` rule from the Gno security guide, with a test of a code realm trying to skip payment.
-- Pull-based refunds and withdrawals; bounded loops in every page.
+- Gnoweb is the whole frontend: `Render` with `p/nt/mux` routes, GnoConnect transaction links (`$help&func=…&.send=…`) for every action, SVG tickets, badges and QR codes drawn in the realm.
+- A GRC721 ledger (`p/nt/grc721`) with an extension that refuses every transfer the resale desk did not start, and a read-only teller for other realms.
+- Cross-realm reads: other realms import the realm and gate features on door-verified attendance.
+- Payments follow the `IsUserCall()` + exact `OriginSend()` rule from the Gno security guide; money moves only by pull.
+
+## Compared with the closest entry
+Admit One (also ticketing) gives each holder their own admission transaction. Doorlist's door code means an admission was seen at the door, which is why ratings and polls can be limited to people who were there. Doorlist also adds returns before the start, a waitlist, a multi-day programme with proposals, exports, and on-chain QR posters. The README has a factual comparison table and an honest Limits section.
 
 ## Team
 Solo builder.
 
 ## Tests
-25 tests (`gno test ./p/... ./r/...`) and a gnodev end-to-end script. The QR encoders (Gno and the door screen's JavaScript port) were checked against libqrencode and decoded with zbar.
+56 tests and filetests across nine packages (`gno test ./p/... ./r/...`), two gnodev end-to-end scripts, two independent code reviews with every finding fixed. The QR encoders (Gno and the door screen's JavaScript) were checked against libqrencode and decoded with zbar.

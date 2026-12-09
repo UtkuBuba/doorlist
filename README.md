@@ -3,67 +3,136 @@
 **Events on gno.land with a door that knows who came.**
 
 Doorlist is a realm for meetups, workshops and parties. Hosts create an event,
-guests take a ticket (free or paid in GNOT), and at the venue a door screen
-shows a QR code that changes every 30 seconds. Scanning it opens a gnoweb
-transaction link that checks the guest in. A code is only good while it is
-on screen, so the attendance badge a guest gets says they were at the door,
-as far as a public chain allows (see [what the door code proves](#what-the-door-code-proves)).
-Other realms can read those badges with one function call.
+guests take a ticket (free or paid in GNOT), and every ticket is a GRC721
+token. At the venue a door screen shows a QR code that changes every 30
+seconds; scanning it opens a gnoweb transaction link that checks the guest
+in. A code is only good while it is on screen, so an admission means the
+guest was seen at the door, as far as a public chain allows (see the
+[trust model](#trust-model)). Other realms can read attendance with one call.
 
-No backend, no indexer, no app to install. Gnoweb is the frontend and the
-QR codes on its pages are drawn on chain.
+No backend, no indexer, no app to install, no keeper bot. Gnoweb is the
+frontend, and the QR codes on its pages are drawn on chain.
+
+<p align="center"><img src="docs/door-checkin.gif" alt="The door screen's QR code is scanned by a phone, the guest confirms CheckIn, and the counter on the screen goes from 0 to 1" width="720"></p>
+
+**Only people who were in the room can rate the talks.** Session ratings and
+polls are open only to guests whose ticket was checked in with a door code,
+one voice each. A system where guests admit themselves cannot promise that.
 
 | | |
 |---|---|
-| Live realm (Onyx testnet) | [https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist) |
-| Packages | [`p/qrcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode) · [`p/doorcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode) · example realm [`r/regulars`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars) |
+| Realm (v2) | [`gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2) |
+| Network | Onyx testnet (`onyx-1`) |
+| Status | Live. v2 since 2026-12-09: submitted in block 1729721 and enabled at 07:16 UTC, with `p/doorcode/v2` (1729707), `p/agenda` (1729712), `p/feedback` (1729716) and `r/regulars/v2` (1729725). v1 has been live since 2026-12-09 (submitted in block 1727157, enabled 04:43 UTC), is the version in the video, and stays on chain ([Versions](#versions)). |
+| Try it now | [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/1) (free, open until 2027-03-06) · its [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=1&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=12f9838fb84a7faa698aeb4e115365f3&opens=1796800500&slot=300&slots=25113) (a door screen with a public seed, so you can check in from anywhere) |
+| Demo video | [youtu.be/iC7OMAEAFy8](https://youtu.be/iC7OMAEAFy8) (2:46, recorded on v1 with real transactions on Onyx; v2 keeps every page and flow it shows) |
+| Packages | [`p/qrcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode) (block 1727153) · [`p/doorcode/v2`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode/v2) (1729707) · [`p/agenda`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/agenda) (1729712) · [`p/feedback`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/feedback) (1729716) · second realm [`r/regulars/v2`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars/v2) (1729725) |
 | Door screen | https://utkububa.github.io/doorlist/door.html (opened from an event page) |
-| Demo video | https://youtu.be/iC7OMAEAFy8 |
+
+## Contents
+
+- [Try it in 60 seconds](#try-it-in-60-seconds) · [Architecture](#architecture)
+- [What a guest sees](#what-a-guest-sees) · [What a host does](#what-a-host-does)
+- [How the door code works](#how-the-door-code-works)
+- [Programme, proposals and feedback](#programme-proposals-and-feedback) · [Exports](#exports)
+- [Try it from a terminal](#try-it-from-a-terminal) · [API](#api) · [Use it from your realm](#use-it-from-your-realm) · [Packages](#packages)
+- [Trust model](#trust-model) · [Limits](#limits)
+- [Compared with Admit One](#compared-with-admit-one)
+- [Tests](#tests) · [Versions](#versions) · [Run it locally](#run-it-locally) · [Deploy](#deploy) · [Layout](#layout)
+
+## Try it in 60 seconds
+
+No terminal needed: a browser with the [Adena](https://www.adena.app) wallet
+on Onyx, and test GNOT from the [faucet](https://faucet.gno.land).
+
+1. Open the [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/1) and click **Get a ticket**.
+   gnoweb opens the `GetTicket` form with the event filled in; press
+   *Execute* and confirm in Adena.
+2. Open the [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=1&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=12f9838fb84a7faa698aeb4e115365f3&opens=1796800500&slot=300&slots=25113) on another screen (or another tab) and
+   scan its QR code with your phone, or click the code's link. gnoweb opens
+   `CheckIn` with the code filled in; confirm. The screen flashes green.
+3. Open your page, `:u/<your address>`: your ticket is stamped ADMITTED and a
+   badge is waiting. On the event's **Feedback** page you can now rate the
+   session and vote in the poll, because the door checked you in.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    GW[gnoweb pages<br/>Render + transaction links]
+    DS[door screen<br/>web/door.html + qr.js<br/>seed stays here]
+    W[wallet<br/>Adena or gnokey]
+  end
+  subgraph Onyx["gno.land (Onyx)"]
+    R[r/doorlist/v2<br/>events, tickets, escrow,<br/>door, attendance]
+    L[(GRC721 ledger<br/>desk-only transfers)]
+    QR[p/qrcode]
+    DC[p/doorcode/v2]
+    AG[p/agenda]
+    FB[p/feedback]
+    RG[r/regulars/v2<br/>reads attendance]
+  end
+  GW -- "qrender" --> R
+  W -- "GetTicket, BuyListed, CheckIn, RateSession, Vote…" --> R
+  DS -- "OpenDoor (anchor only)" --> R
+  DS -. "QR: CheckIn link with the code" .-> W
+  R --- L
+  R --> QR & DC & AG & FB
+  RG -- "DoorVerified, EventOwner" --> R
+```
 
 ## What a guest sees
 
 1. A poster at the venue or a link in a chat leads to the event page in
-   gnoweb: date, venue, programme, seats left, price.
+   gnoweb: date, venue, programme, seats left, price and the event's rules
+   (tickets per address, resale cap, no-show fee).
 2. **Get a ticket** is a transaction link. The wallet signs `GetTicket`, with
-   the price attached for paid events. When the event is full the guest joins
-   the waitlist and is moved up automatically when a seat frees.
-3. At the door the guest scans the screen. Their phone opens
-   `…/doorlist$help&func=CheckIn&eventID=7&code=…` with the code filled in,
-   and they confirm.
-4. A badge appears on their page (`:u/<address>`): a gnome hat in a colour of
-   its own, with the event's initials and date.
+   the price attached for paid events; the guest receives a GRC721 ticket,
+   drawn on its own page (`:ticket/7-3`) and stamped VALID. When the event is
+   full the ticket is a waitlist place, and it becomes a seat by itself when
+   one frees up.
+3. Plans change? **Give it back** before the start for a full refund, or put it
+   on the **resale desk** at no more than face value plus the event's markup.
+4. At the door the guest scans the screen. Their phone opens
+   `…/doorlist/v2$help&func=CheckIn&eventID=7&code=…` with the code filled
+   in, and they confirm. The ticket is stamped ADMITTED.
+5. A badge appears on their page (`:u/<address>`): a gnome hat in a colour of
+   its own, with the event's initials and date. After the event the used
+   ticket can be **discarded** to take back its storage deposit; the badge
+   stays.
 
 ## What a host does
 
-1. **Create** the event from `:host` (title, venue, local start time with
-   offset, length, capacity, price in ugnot).
-2. Add speakers and co-hosts; print the poster page (`:event/<id>/poster`),
-   whose QR code points to the event page.
+1. **Create** the event from `:host`: title, venue, local start time with
+   offset, length (up to 120 days), seats, price, tickets per address,
+   resale markup cap and no-show fee.
+2. Add speakers and co-hosts; print the poster (`:event/<id>/poster`), whose
+   QR code points to the event page.
 3. **On the day** open the door screen on a laptop or tablet at the entrance.
    It makes a random seed that never leaves the device and asks for one
    `OpenDoor` transaction carrying only the seed's fingerprint.
 4. Guests without a phone are admitted by hand (`Admit`, from 30 minutes
    before the start; the event page counts them separately). If more people
    checked in than came through the door, `Revoke` takes an admission back.
-5. **Get paid** once the event is over: `Withdraw` sends the ticket money of
-   everyone who held a seat. Until then it stays in the realm. Guests can give
-   a ticket back for a full refund until the start; if the host cancels,
-   everyone takes their money back with `ClaimRefund`.
+5. **Get paid** once the event is over: `Withdraw` sends the price of every
+   admitted ticket and the no-show fee of every unused one. Until then the
+   money stays in the realm.
 
 ## How the door code works
 
 ```mermaid
 sequenceDiagram
   participant S as Door screen (host's device)
-  participant R as r/doorlist
+  participant R as r/doorlist/v2
   participant G as Guest's phone + wallet
   S->>S: seed = 16 random bytes<br/>L0 = seed, L(k+1) = SHA-256(Lk)[:16]
-  S->>R: OpenDoor(event, anchor = L(n), opens, 60 s, n slots)
-  loop every minute i
+  S->>R: OpenDoor(event, anchor = L(n), opens, 30 s, n slots)
+  loop every slot i
     S->>S: show QR of CheckIn link with code L(n-1-i)
   end
   G->>R: CheckIn(event, code)  (scanned from the screen)
-  R->>R: hash the code forward to the last accepted one
+  R->>R: hash the code forward to the last one it accepted
   R-->>G: admitted + badge
 ```
 
@@ -71,44 +140,94 @@ The realm stores only the end of a hash chain. Each code hashes to the code
 shown before it, so the realm can check a code with a few SHA-256 calls, but
 nobody can compute the next code from the ones already shown. The realm
 accepts the current slot's code and its neighbours (block time lags, door
-screen clocks drift), and keeps the newest accepted code as a checkpoint, so a
+screen clocks drift) and keeps the newest accepted code as a checkpoint, so a
 check-in costs one hash per slot since the previous one. This lives in its own
-package, [`p/doorcode`](gno/p/doorcode/doorcode.gno), with nothing specific to
-events in it.
+package, [`p/doorcode`](gno/p/doorcode/v2/doorcode.gno), with nothing specific
+to events in it.
 
-### What the door code proves
+## Programme, proposals and feedback
 
-A check-in proves that the guest holds a ticket and that someone at the door
-saw the screen within the last minute or so. It does **not** bind the code to
-one person: every guest in the same 30 seconds scans the same code, and once a
-guest's transaction is public, a ticket holder watching the chain could reuse
-it for a few seconds. Binding codes to guests would need an app on the guest's
-phone, and the point of Doorlist is that gnoweb and a wallet are enough. So:
+The core team's wishlist for an event dApp
+([gnolang/gno#3482](https://github.com/gnolang/gno/issues/3482)) asks for a
+programme with sessions and speakers and for talk submissions. Doorlist has
+both, and closes the loop with feedback only attendees can give:
 
-- slots are short (15–30 s by default) and a photo sent to someone at home
-  goes stale before it is useful;
-- only ticket holders can check in, and hosts see every admission with its
-  time and method on the guest list and can `Revoke` the ones that do not add
-  up;
-- anyone can host an event and admit friends, so a badge is worth what its
-  host is worth. Realms that give something away should count attendance at
-  hosts they trust (`AttendedHostedBy`), as `r/regulars` does.
+- **Programme.** Hosts add sessions (`AddSession`) on any day of the event,
+  in tracks (rooms). The event page and `:event/<id>/agenda` show one table
+  per day, with a Track column when there is more than one.
+- **Talk proposals.** Anyone can offer a talk (`ProposeSession`). Hosts accept
+  it into the programme at a time and track (`AcceptProposal`) or decline it
+  with a note (`RejectProposal`); the agenda page lists pending proposals
+  with accept and reject links.
+- **Ratings and polls, by people who were there.** `RateSession` (1 to 5
+  stars, once the session has started, until 30 days after the event) and
+  `Vote` on a host's poll (`CreatePoll`) accept only guests checked in with a
+  door code, one voice each. A host's hand admission is not enough. Results
+  are on `:event/<id>/feedback`, and other realms can read them
+  (`SessionRating`, `PollResult`, `DoorVerified`).
 
-## What is in the repository
+## Exports
 
-| Path | What it is |
-|---|---|
-| [`gno/r/doorlist`](gno/r/doorlist) | The realm: events, tickets, waitlist, escrowed payments, refunds, cancellation, door check-in, badges, gnoweb pages. |
-| [`gno/p/qrcode`](gno/p/qrcode) | A QR Code encoder in pure Gno (byte mode, versions 1–40, levels L/M/Q/H, mask scoring) with SVG and markdown output. It produces the same symbols as libqrencode, byte for byte. Any realm can import it to put a scannable code in its `Render`. |
-| [`gno/p/doorcode`](gno/p/doorcode) | Rotating door codes from a hash chain, with a one-slot grace for block-time lag. |
-| [`gno/r/regulars`](gno/r/regulars) | A 60-line example realm: a wall only people who attended a Doorlist event can write on. |
-| [`web/door.html`](web/door.html) | The door screen: one static file, no dependencies. [`web/qr.js`](web/qr.js) is a port of `p/qrcode` and draws identical codes. |
-| [`scripts/`](scripts) | `local-demo.sh` runs the whole flow on gnodev; `deploy.sh` deploys under your address. |
+- **Calendar:** `EventICS(eventID)` returns an iCalendar file with the event
+  and every session; `:event/<id>/calendar` shows it.
+- **Guest list:** `GuestsCSV(eventID)` returns ticket, holder, state, how and
+  when each ticket was admitted, and whether a hand admission was confirmed.
+- The door screen's organiser view (`door.html?…&tools=1`, linked from the
+  calendar page) downloads both as files.
 
-## Using attendance in your own realm
+## Try it from a terminal
+
+On Onyx you need a gnokey key with test GNOT from the
+[faucet](https://faucet.gno.land), or a wallet that signs gnoweb's
+transaction links.
+
+```sh
+DL=gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2
+ONYX="-gas-fee 100000ugnot -gas-wanted 50000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443"
+
+# Judges' table: free, open until 2027-03-06
+gnokey maketx call -pkgpath $DL -func GetTicket -args 1 $ONYX <your key>     # prints your ticket id
+# open the demo door (link above) and scan it with your phone, or copy the code it shows:
+gnokey maketx call -pkgpath $DL -func CheckIn -args 1 -args <code> $ONYX <your key>
+# then see your ticket stamped ADMITTED and your badge:
+#   https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:u/<your address>
+```
+
+The event pages' links (**Get a ticket**, **Buy**, **Give back**, …) open
+gnoweb's form for the same calls. For a paid call, switch on gnoweb's
+"add coins" option or the realm answers "attach exactly … ugnot".
+
+## API
+
+| Function | Who | What it does |
+|---|---|---|
+| `CreateEvent(title, venue, start, durationMinutes, capacity, price, maxPerAddr, markupBps, noShowBps, description) int` | anyone (becomes the owner) | Puts an event on sale. `start` is RFC 3339 with an offset. |
+| `UpdateEvent`, `AddCoHost`, `RemoveCoHost` | owner | Event text and co-hosts. |
+| `AddSession`, `RemoveSession`, `AcceptProposal`, `RejectProposal`, `CreatePoll` | hosts | The programme, proposals and polls. |
+| `ProposeSession(eventID, title, speaker, minutes, abstract) int` | anyone, before the end | Offers a talk. |
+| `RateSession(eventID, sessionID, stars)` / `Vote(eventID, pollID, option)` | guests checked in with a door code | One voice each. |
+| `GetTicket(eventID) string` | a user, attaching exactly the price | Mints the next ticket (a seat, or a waitlist place when full); returns its id, e.g. `7-3`. |
+| `ReturnTicket(ticketID)` | the holder, before the start | Full refund; the first waitlist place takes the seat. |
+| `List(ticketID, price)` / `Unlist(ticketID)` | the holder, before the start | Puts an unused seat on the resale desk, at most face value plus the markup. |
+| `BuyListed(ticketID)` | a user, from a minute after listing, attaching the listed price | Buys from the desk; the seller is paid at once, the face value stays in escrow with the ticket. |
+| `OpenDoor(eventID, anchor, opensUnix, slotSeconds, slots)` / `CloseDoor` | hosts | Starts or ends check-in by door code. |
+| `CheckIn(eventID, code)` | a holder at the door | Admits one of the caller's seats with the code on the screen. |
+| `Admit(eventID, guest)` / `Revoke(ticketID)` | hosts | Admission by hand (never of a host), and taking one back before the end. |
+| `Confirm(ticketID)` | the holder of a hand-admitted ticket | Agrees they were let in; only then is its full price the owner's. |
+| `CancelEvent(eventID, note)` | owner, before anyone is in | Makes every ticket refundable in full. |
+| `Refund(ticketID) int64` | the holder | Full price if cancelled, or a waitlist place after the start; price minus the no-show fee, after the end, for a seat never used or admitted by hand without the holder's confirmation. Burns the ticket. |
+| `Discard(ticketID)` | the holder of a used ticket, after the end | Burns it and frees its storage deposit; the attendance stays. |
+| `Withdraw(eventID) int64` | owner, after the end | Prices of tickets checked in at the door or confirmed by their holders, plus the no-show fee of every other ticket. |
+| `Token()`, `HasAttended`, `DoorVerified`, `AttendedHostedBy`, `AttendanceCount`, `EventsAttended`, `AdmittedBy`, `HasTicket`, `TicketsOf`, `TicketStatus`, `IsHost`, `EventOwner`, `EventTitle`, `Stats`, `InEscrow`, `DoorWindow`, `SessionRating`, `PollResult`, `EventICS`, `GuestsCSV` | query | Read the state. `Token()` is a read-only GRC721 view. |
+
+Bounds: title 80 bytes, venue 120, description 2,000; an event lasts 1 minute
+to 120 days; 1 to 5,000 seats and up to 1,000 waitlist places; 1 to 10 tickets
+per address; resale markup up to 50%; no-show fee 0 to 100%.
+
+## Use it from your realm
 
 ```go
-import "gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist"
+import doorlist "gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2"
 
 const organiser address = "g1..." // a host you trust
 
@@ -121,11 +240,11 @@ func Join(cur realm) {
 }
 ```
 
-Read API (no transaction needed): `HasAttended(eventID, addr)`,
-`AttendedHostedBy(addr, host)`, `AttendanceCount(addr)`, `EventsAttended(addr)`,
-`AdmittedBy(eventID, addr)`, `HasTicket(eventID, addr)`, `IsHost(eventID, addr)`,
-`EventOwner(eventID)`, `EventTitle(eventID)`, `Stats(eventID)`,
-`DoorWindow(eventID)`.
+`doorlist.Token()` answers GRC721's questions (`OwnerOf`, `BalanceOf`,
+`TotalSupply`) and refuses its writes. [`r/regulars/v2`](gno/r/regulars/v2)
+is a complete second realm built on this: a wall only guests checked in with
+a door code at a trusted host's event can sign. A friend admitted by hand,
+or a stranger running a door for their own party, gets nowhere.
 
 And a QR code in any page:
 
@@ -138,29 +257,167 @@ func Render(string) string {
 }
 ```
 
-## Design notes
+## Packages
 
-- **Payments.** A paid `GetTicket` needs `cur.Previous().IsUserCall()` together
-  with an exact `OriginSend`: only for a direct call are the attached coins
-  sure to have reached the realm (a test covers a code realm trying to skip
-  payment). Money moves only by pull (`ReturnTicket`, `ClaimRefund`,
-  `Withdraw`); there are no loops over guests that pay anyone.
-- **Accounting.** Each event keeps what it holds for active seats, the
-  waitlist and admitted guests, and what the owner has withdrawn. The owner
-  is paid only after the end, so admitting a few people early and walking
-  away with the money does not work; before the end, cancelling refunds
-  everyone and is refused only once someone is inside.
-- **Rendering.** Every user-supplied string goes through
-  `p/nt/markdown/sanitize`; path segments are parsed, never echoed raw. The
-  home page reads upcoming events from an index ordered by end time and a
-  guest list shows 300 rows, so page cost does not grow with the realm's
-  history. The number of addresses that may ever hold a ticket for one event
-  is capped.
-- **Gas.** gnoweb renders only base64 SVG data URIs, and `encoding/base64` is
-  interpreted, so `p/qrcode` writes each row as one stroked path and has its
-  own small base64 loop: a version-6 poster code costs about 90M gas in a
-  query (the query limit is 3,000M). With a fixed mask the 8-way mask scoring
-  is skipped; any mask gives a valid code.
+Four pure packages hold the parts that are not about money, each with its
+own tests and doc comments, and importable by any realm:
+
+| Package | What it does |
+|---|---|
+| [`p/qrcode`](gno/p/qrcode) | QR Code encoder and SVG renderer, byte for byte like libqrencode. `qrcode.MustEncode(url, qrcode.Medium).Markdown("scan me")` |
+| [`p/doorcode/v2`](gno/p/doorcode/v2) | Rotating presence codes from a SHA-256 chain: `doorcode.New(anchor, opens, 30, slots)`, then `door.Check(code, now)`. |
+| [`p/agenda`](gno/p/agenda) | A programme of days, tracks and sessions with talk proposals: `AddSession`, `Propose`, `Accept`, `Reject`, `Markdown`. |
+| [`p/feedback`](gno/p/feedback) | 1-5 star ratings and one-vote polls; the caller decides who may speak (Doorlist: door-verified guests). |
+
+The tickets, escrow and attendance live in the realm, because they are
+state and money: other realms use them through the read API above, as
+`r/regulars/v2` does.
+
+## Trust model
+
+**What the owner can do with your money: nothing before the end.** Ticket
+money stays in the realm until the event is over, and then the owner can
+take only the price of admitted tickets and the no-show fee of unused ones.
+The owner cannot cancel once anyone is inside, cannot move tickets, and
+cannot touch the resale desk.
+
+**What a buyer risks: the no-show fee.** Until the start you can give the
+ticket back for its full price. If the event is cancelled, you get the full
+price back. If it does not happen and the owner never cancels, you get the
+price minus the fee stated on the event page after the end.
+
+**What an admission means: seen at the door.** A check-in needs a code that
+only the door screen shows, for 30 seconds at a time. Hand admissions are a
+host's word: they are counted separately on the event page and marked on the
+ticket, a host cannot admit themselves, and the owner earns such a ticket's
+full price only if its holder confirms it. Ratings and polls count door
+check-ins only.
+
+**What the resale desk guarantees.** A ticket moves only inside `BuyListed`:
+the GRC721 ledger carries a rule that refuses every other transfer, and
+`Token()` hands out a view that cannot write (a test and two filetests try
+every GRC721 route from inside and from another realm). A listing is capped
+at face value plus the event's markup, opens to buyers a minute after it is
+posted, and counts against the buyer's tickets-per-address limit.
+
+**What the realm checks on every call.** Paying functions accept coins only
+from a direct user call (`IsUserCall` together with the exact `OriginSend`),
+and a test sends a payment through a code realm to show it is refused. Money
+leaves only by pull (`ReturnTicket`, `Refund`, `BuyListed` paying its seller,
+`Withdraw`), never in a loop over guests. The money tests check what the
+realm holds against what it owes.
+
+## Limits
+
+- **The door code is shared within a slot.** Everyone who arrives in the same
+  30 seconds scans the same code, and once a guest's transaction is public, a
+  ticket holder watching the chain could reuse it for a few seconds. Binding
+  codes to people needs an app on the guest's phone; Doorlist works with
+  gnoweb and any wallet. Short slots, ticket-only check-in, the guest list
+  with times, and `Revoke` keep this small.
+- **A badge is worth what its host is worth.** Anyone can host an event and
+  admit friends. Realms should count hosts they trust (`AttendedHostedBy`).
+- **One person, many wallets.** The per-address limit does not stop someone
+  with several addresses.
+- **A resale can still be arranged.** The minute's wait makes a pre-arranged
+  resale a race the seller can lose, not impossible.
+- **Refunds are of the face value.** A resale buyer paid up to the markup
+  more; a cancellation or a no-show refund returns the ticket's price.
+- **The seller is not paid for the storage deposit.** Buying a ticket locks a
+  storage deposit for its bytes; after a resale, whoever later frees the
+  ticket (a refund or `Discard`) gets that deposit back.
+- **The owner waits for the end.** Organisers are paid after the event, not as
+  guests walk in.
+- **The Judges' table door is public.** Its seed is in the link so judges can
+  try a check-in from anywhere; admissions there prove nothing about
+  presence, and its host is a demo account nobody should trust.
+- **Time comes from block time.** On a local gnodev chain, a block's time is
+  when the previous block was committed, so time-gated calls need a block in
+  between (`scripts/local-demo-v2.sh` sends one).
+- **Not audited.** Two reviews by AI reviewers given only the code, one of v1
+  and one of v2; their findings were fixed before each deploy.
+
+## Compared with Admit One
+
+[Admit One](https://github.com/sontrh/admit-one) is another ticketing realm
+in this hackathon, and a good one; v2 took several ideas from it (GRC721
+tickets, a capped resale desk with a listing delay, a per-address cap, a
+no-show fee, `Discard`, a standing event for judges). Where the two differ:
+
+| | Doorlist v2 | Admit One v2 |
+|---|---|---|
+| Ticket is a GRC721 token, moved only by a capped resale desk | yes | yes |
+| Listing delay, per-address cap counting resales | yes | yes |
+| No-show fee stated up front, the rest refundable after the end | yes | yes |
+| Discard a used ticket to recover its deposit | yes | yes |
+| Check-in | the holder scans a code only the door screen shows; hosts can admit by hand | the holder's own transaction between start and end |
+| Give a ticket back before the start for a full refund | yes | no (resale only) |
+| Waitlist that fills freed seats by itself | yes | no |
+| Programme with days and tracks, talk proposals, co-hosts | yes | no |
+| Ratings and polls limited to guests seen at the door | yes | no |
+| Calendar (.ics) and guest list (.csv) exports | yes | no |
+| Poster with an on-chain QR code | yes | no |
+| Attendance for other realms | `HasAttended`, and `AttendedHostedBy` to trust specific hosts | `Attended` |
+| Organiser paid | after the end | as each guest is admitted |
+| Settlement | pull-based, nothing to run | optional Lamplighter job at the end |
+| Resale buyer pays the seller's storage deposit | no | yes |
+
+## Tests
+
+`gno test ./p/... ./r/...` runs 56 tests and filetests across nine packages:
+
+- **`r/doorlist/v2`** (16 tests, 2 filetests): validation of every event
+  parameter; tickets as tokens, the per-address cap, waitlist promotion and
+  returns; the ledger refusing transfers from its view and from the ledger
+  itself; the resale desk (cap, listing delay, own listing, buyer's cap,
+  exact payment, seller paid at once, escrow unchanged, a code realm refused);
+  a no-show fee from purchase to withdrawal ending with the realm holding
+  exactly 0; cancellation refunding tickets and waitlist places in full;
+  door check-in of two tickets by one address, codes from the wrong slot,
+  revocation; hand admissions that pay in full only once confirmed; returns
+  that cannot exhaust an event; price and date limits; a programme over two
+  days with accepted and declined proposals; ratings and votes refused to
+  hand-admitted guests and to people who never came; the .ics and CSV
+  exports; hand admission and co-host permissions; every page, markdown and
+  table injection. The filetests reach the realm from another realm and
+  try every GRC721 write the view offers, and a self-purchase on the desk.
+- **`r/doorlist`** (v1), **`r/regulars`** and **`r/regulars/v2`** (a door
+  check-in counts; a hand admission and a stranger's own door do not).
+- **`p/agenda`**, **`p/feedback`**: ordering across days and tracks,
+  proposals, limits, copies that cannot write back; ratings that replace
+  instead of adding, one vote per poll, closed polls.
+- **`p/doorcode`**, **`p/doorcode/v2`**: slot arithmetic, grace in both
+  directions, stale, future and foreign codes, a 90-day door and a check-in
+  after two idle days.
+- **`p/qrcode`**: symbols compared with libqrencode byte for byte, version
+  boundaries, capacity tables, SVG and base64 output, gas of a poster code.
+
+End to end on a local gnodev chain: `scripts/local-demo.sh` (v1) and
+`scripts/local-demo-v2.sh` (a paid event, a resale refused in its first
+minute then accepted, a second ticket refused by the per-address cap, the
+door opened with a fresh hash chain, and the resale buyer checking in). The
+door screen's JavaScript QR encoder (`web/qr.js`) was checked against
+`p/qrcode` symbol by symbol and decoded with zbar. The demo video's
+transactions are on Onyx (v1, event 3).
+
+## Versions
+
+- **v2** (2026-12-09), `…/doorlist/v2` with `p/doorcode/v2`. Tickets became
+  GRC721 tokens with a resale desk (price cap, one-minute listing delay,
+  ledger shut to any other move), a tickets-per-address limit that counts
+  resales, a no-show fee set at creation (100% reproduces v1), `Discard`,
+  events of up to 120 days, doors of up to 120 days for standing events, a
+  programme with tracks and talk proposals (`p/agenda`), ratings and polls
+  for door-verified guests (`p/feedback`), hand admissions confirmed by
+  their guests, .ics and CSV exports, and `r/regulars/v2`. The door screen
+  flashes, chimes and vibrates on each admission and keeps working offline.
+  Everything v1 did is kept (speakers became sessions).
+- **v1** (2026-12-09), `…/doorlist` with `p/doorcode`: one ticket per address,
+  no resale, no-show money to the owner, doors of up to a day. It is the
+  version in the video and stays on chain. Two strings on its pages are out
+  of date: the home page says the code changes every minute (the door screen
+  defaults to 30 seconds), and the host guide says admitted guests' money is
+  paid at once (the code pays it after the end, as this README says).
 
 ## Run it locally
 
@@ -171,23 +428,19 @@ git clone --depth 1 -b chain/mainnet https://github.com/gnolang/gno.git ../gno
 (cd ../gno && make install)
 export GNOROOT=$(cd ../gno && pwd)
 
-cd gno && gno test ./p/... ./r/...      # unit tests
+cd gno && gno test ./p/... ./r/...      # unit tests and filetests
 gnodev local -extra-root .              # chain + gnoweb on http://127.0.0.1:8888
 ```
 
-In another terminal, with two local test keys (`test1` = gnodev's public test
-account, `guest` = any new key), all with empty passwords:
+In another terminal, with local test keys `test1` (gnodev's public test
+account), `guest` and `guest2`, all with empty passwords:
 
 ```bash
-GNOKEY_HOME=/tmp/doorlist-keys ./scripts/local-demo.sh
+GNOKEY_HOME=/tmp/doorlist-keys ./scripts/local-demo-v2.sh
 ```
 
-It creates a paid event, buys a ticket, opens the door with a fresh hash
-chain, checks in with the current code, shows that a second check-in is
-refused and withdraws the admitted guest's payment.
-
 To try the door screen against gnodev, serve `web/` (`python3 -m http.server`)
-and open `door.html?realm=gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorlist&event=1&chain=dev&web=http://127.0.0.1:8888`.
+and open `door.html?realm=gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorlist/v2&event=1&chain=dev&web=http://127.0.0.1:8888`.
 
 ## Deploy
 
@@ -197,28 +450,30 @@ scripts/deploy.sh <your gnokey key name> onyx
 
 The source uses gnodev's test address as namespace; the script copies `gno/`
 to `build/`, replaces it with your address, runs the tests on the copy and
-sends one `addpkg` per package. Everything is deployed under your address,
-and `r/regulars` trusts that address as its first host.
+sends one `addpkg` per package that is not on chain yet. `r/regulars` trusts
+the deploying address as its first host.
 
-## Tests
+## Layout
 
-`gno test ./p/... ./r/...` runs 25 tests: libqrencode golden symbols, version
-boundaries and capacity tables for the QR encoder; slot arithmetic, grace and
-expiry for door codes; and for the realm, free and paid ticket flows,
-waitlist promotion, returns, cancellation with refunds, withdrawals, door
-check-in with fresh, stale, future and foreign codes, co-host permissions, a
-payment-bypass attempt through a code realm, every page, and markdown
-injection in titles and table cells, admissions by hand and their
-revocation, and a stranger farming badges at their own event without getting
-past a realm that trusts specific hosts. The door screen's JavaScript
-encoder (`web/qr.js`) was checked against `p/qrcode` symbol by symbol and
-decoded with zbar.
+```
+gno/p/qrcode/          QR Code encoder and SVG renderer (v1 and v2 use it)
+gno/p/doorcode/        rotating door codes, v1; v2/ allows standing doors
+gno/p/agenda/          programme, tracks and talk proposals
+gno/p/feedback/        ratings and one-vote polls
+gno/r/doorlist/        the v1 realm; v2/ is the current realm (ledger.gno: GRC721 and the desk rule)
+gno/r/regulars/        example realm that reads attendance (v1; v2/ counts door check-ins)
+web/door.html, qr.js   the door screen (GitHub Pages)
+scripts/               local end-to-end runs and the deploy script
+docs/                  video script, captions, GIF and DoraHacks texts
+```
 
 ## Credits
 
 The QR encoder follows the structure of Project Nayuki's QR Code generator
-(MIT License), rewritten for Gno. Built on `p/nt/avl`, `p/nt/mux`,
-`p/nt/markdown/sanitize` and `p/moul/txlink` from the gno.land examples.
+(MIT License), rewritten for Gno. Built on `p/nt/avl`, `p/nt/grc721`,
+`p/nt/mux`, `p/nt/markdown/sanitize` and `p/moul/txlink` from the gno.land
+examples. The resale desk's ledger rule follows the approach Admit One
+describes.
 
 ## License
 
