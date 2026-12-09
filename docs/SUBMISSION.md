@@ -1,6 +1,6 @@
 # DoraHacks BUIDL texts (copy and paste)
 
-Deployed on Onyx (`onyx-1`) on 9 December 2026. Only the video link is still to fill in.
+Deployed on Onyx (`onyx-1`) on 9 December 2026.
 
 ## Name
 Doorlist
@@ -17,7 +17,7 @@ Doorlist runs meetups end to end in one realm. Hosts create events from gnoweb; 
 - Example consumer realm: https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars
 - Door screen: https://utkububa.github.io/doorlist/door.html
 - Repository: https://github.com/UtkuBuba/doorlist
-- Demo video: <YOUTUBE>
+- Demo video: https://youtu.be/iC7OMAEAFy8
 - Deploy transactions (onyx-1, deployer g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949):
   - p/qrcode `8b8RitgWCKObvDusjIz5IuYlL5ayCxM8kmo6ReWz1JU=` (height 1727153)
   - p/doorcode `UgvNdHwZtQIOkRBeMmyjJtbois131JQncqe09SZJBco=` (1727155)

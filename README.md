@@ -18,7 +18,7 @@ QR codes on its pages are drawn on chain.
 | Live realm (Onyx testnet) | [https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist) |
 | Packages | [`p/qrcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode) · [`p/doorcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode) · example realm [`r/regulars`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars) |
 | Door screen | https://utkububa.github.io/doorlist/door.html (opened from an event page) |
-| Demo video | *(link added after recording)* |
+| Demo video | https://youtu.be/iC7OMAEAFy8 |
 
 ## What a guest sees
 
