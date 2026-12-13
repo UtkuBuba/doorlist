@@ -21,12 +21,12 @@ one voice each. A system where guests admit themselves cannot promise that.
 
 | | |
 |---|---|
-| Realm (v2) | [`gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2) |
+| Realm (v3) | [`gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3) |
 | Network | Onyx testnet (`onyx-1`) |
-| Status | Live. v2 since 2026-12-09: submitted in block 1729721 and enabled at 07:16 UTC, with `p/doorcode/v2` (1729707), `p/agenda` (1729712), `p/feedback` (1729716) and `r/regulars/v2` (1729725). v1 has been live since 2026-12-09 (submitted in block 1727157, enabled 04:43 UTC), is the version in the video, and stays on chain ([Versions](#versions)). |
-| Try it now | [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/2) (free, open until 2027-03-06) · its [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=2&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=d12061b1942a2fca5029b06dbe422946&opens=1796801700&slot=300&slots=25109) (a door screen with a public seed, so you can check in from anywhere) |
-| Demo video | [youtu.be/iC7OMAEAFy8](https://youtu.be/iC7OMAEAFy8) (2:46, recorded on v1 with real transactions on Onyx; v2 keeps every page and flow it shows) |
-| Packages | [`p/qrcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode) (block 1727153) · [`p/doorcode/v2`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode/v2) (1729707) · [`p/agenda`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/agenda) (1729712) · [`p/feedback`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/feedback) (1729716) · second realm [`r/regulars/v2`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars/v2) (1729725) |
+| Status | Live. v3 since 2026-12-13: submitted in block 1823646 and enabled in block 1839055 (21:01 UTC), with `r/regulars/v3` (1823649, enabled 1841071). v3 is v2 with tickets on sale until the end of an event ([Versions](#versions)). v2 (2026-12-09, block 1729721) and v1 (2026-12-09, block 1727157, the version in the video) stay on chain. |
+| Try it now | [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3:event/1) (free, open until 2027-03-06) · its [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv3&event=1&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=ce28450fcc2b66b393794ed19db44ecf&opens=1797202800&slot=300&slots=23772) (a door screen with a public seed, so you can check in from anywhere) |
+| Demo video | [youtu.be/iC7OMAEAFy8](https://youtu.be/iC7OMAEAFy8) (2:46, recorded on v1 with real transactions on Onyx; v3 keeps every page and flow it shows) |
+| Packages | [`p/qrcode`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/qrcode) (block 1727153) · [`p/doorcode/v2`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorcode/v2) (1729707) · [`p/agenda`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/agenda) (1729712) · [`p/feedback`](https://onyx.testnets.gno.land/p/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/feedback) (1729716) · second realm [`r/regulars/v3`](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/regulars/v3) (1823649) |
 | Door screen | https://utkububa.github.io/doorlist/door.html (opened from an event page) |
 
 ## Contents
@@ -45,10 +45,10 @@ one voice each. A system where guests admit themselves cannot promise that.
 No terminal needed: a browser with the [Adena](https://www.adena.app) wallet
 on Onyx, and test GNOT from the [faucet](https://faucet.gno.land).
 
-1. Open the [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/2) and click **Get a ticket**.
+1. Open the [Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3:event/1) and click **Get a ticket**.
    gnoweb opens the `GetTicket` form with the event filled in; press
    *Execute* and confirm in Adena.
-2. Open the [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv2&event=2&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=d12061b1942a2fca5029b06dbe422946&opens=1796801700&slot=300&slots=25109) on another screen (or another tab) and
+2. Open the [demo door](https://utkububa.github.io/doorlist/door.html?realm=gno.land%2Fr%2Fg1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949%2Fdoorlist%2Fv3&event=1&web=https%3A%2F%2Fonyx.testnets.gno.land&chain=onyx-1&title=Judges%27+table&seed=ce28450fcc2b66b393794ed19db44ecf&opens=1797202800&slot=300&slots=23772) on another screen (or another tab) and
    scan its QR code with your phone, or click the code's link. gnoweb opens
    `CheckIn` with the code filled in; confirm. The screen flashes green.
 3. Open your page, `:u/<your address>`: your ticket is stamped ADMITTED and a
@@ -67,13 +67,13 @@ flowchart LR
     W[wallet<br/>Adena or gnokey]
   end
   subgraph Onyx["gno.land (Onyx)"]
-    R[r/doorlist/v2<br/>events, tickets, escrow,<br/>door, attendance]
+    R[r/doorlist/v3<br/>events, tickets, escrow,<br/>door, attendance]
     L[(GRC721 ledger<br/>desk-only transfers)]
     QR[p/qrcode]
     DC[p/doorcode/v2]
     AG[p/agenda]
     FB[p/feedback]
-    RG[r/regulars/v2<br/>reads attendance]
+    RG[r/regulars/v3<br/>reads attendance]
   end
   GW -- "qrender" --> R
   W -- "GetTicket, BuyListed, CheckIn, RateSession, Vote…" --> R
@@ -91,13 +91,14 @@ flowchart LR
    (tickets per address, resale cap, no-show fee).
 2. **Get a ticket** is a transaction link. The wallet signs `GetTicket`, with
    the price attached for paid events; the guest receives a GRC721 ticket,
-   drawn on its own page (`:ticket/7-3`) and stamped VALID. When the event is
-   full the ticket is a waitlist place, and it becomes a seat by itself when
-   one frees up.
+   drawn on its own page (`:ticket/7-3`) and stamped VALID. Tickets stay on
+   sale until the end, so a latecomer can buy one at the door. Before the
+   start, a full event gives a waitlist place, which becomes a seat by itself
+   when one frees up; once it has started, a full event is sold out.
 3. Plans change? **Give it back** before the start for a full refund, or put it
    on the **resale desk** at no more than face value plus the event's markup.
 4. At the door the guest scans the screen. Their phone opens
-   `…/doorlist/v2$help&func=CheckIn&eventID=7&code=…` with the code filled
+   `…/doorlist/v3$help&func=CheckIn&eventID=7&code=…` with the code filled
    in, and they confirm. The ticket is stamped ADMITTED.
 5. A badge appears on their page (`:u/<address>`): a gnome hat in a colour of
    its own, with the event's initials and date. After the event the used
@@ -126,7 +127,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   participant S as Door screen (host's device)
-  participant R as r/doorlist/v2
+  participant R as r/doorlist/v3
   participant G as Guest's phone + wallet
   S->>S: seed = 16 random bytes<br/>L0 = seed, L(k+1) = SHA-256(Lk)[:16]
   S->>R: OpenDoor(event, anchor = L(n), opens, 30 s, n slots)
@@ -184,15 +185,15 @@ On Onyx you need a gnokey key with test GNOT from the
 transaction links.
 
 ```sh
-DL=gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2
+DL=gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3
 ONYX="-gas-fee 100000ugnot -gas-wanted 50000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443"
 
 # Judges' table: free, open until 2027-03-06
-gnokey maketx call -pkgpath $DL -func GetTicket -args 2 $ONYX <your key>     # prints your ticket id
+gnokey maketx call -pkgpath $DL -func GetTicket -args 1 $ONYX <your key>     # prints your ticket id
 # open the demo door (link above) and scan it with your phone, or copy the code it shows:
-gnokey maketx call -pkgpath $DL -func CheckIn -args 2 -args <code> $ONYX <your key>
+gnokey maketx call -pkgpath $DL -func CheckIn -args 1 -args <code> $ONYX <your key>
 # then see your ticket stamped ADMITTED and your badge:
-#   https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:u/<your address>
+#   https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3:u/<your address>
 ```
 
 The event pages' links (**Get a ticket**, **Buy**, **Give back**, …) open
@@ -208,7 +209,7 @@ gnoweb's form for the same calls. For a paid call, switch on gnoweb's
 | `AddSession`, `RemoveSession`, `AcceptProposal`, `RejectProposal`, `CreatePoll` | hosts | The programme, proposals and polls. |
 | `ProposeSession(eventID, title, speaker, minutes, abstract) int` | anyone, before the end | Offers a talk. |
 | `RateSession(eventID, sessionID, stars)` / `Vote(eventID, pollID, option)` | guests checked in with a door code | One voice each. |
-| `GetTicket(eventID) string` | a user, attaching exactly the price | Mints the next ticket (a seat, or a waitlist place when full); returns its id, e.g. `7-3`. |
+| `GetTicket(eventID) string` | a user, attaching exactly the price, until the end | Mints the next ticket (a seat; when full, a waitlist place before the start and "sold out" after it); returns its id, e.g. `7-3`. |
 | `ReturnTicket(ticketID)` | the holder, before the start | Full refund; the first waitlist place takes the seat. |
 | `List(ticketID, price)` / `Unlist(ticketID)` | the holder, before the start | Puts an unused seat on the resale desk, at most face value plus the markup. |
 | `BuyListed(ticketID)` | a user, from a minute after listing, attaching the listed price | Buys from the desk; the seller is paid at once, the face value stays in escrow with the ticket. |
@@ -229,7 +230,7 @@ per address; resale markup up to 50%; no-show fee 0 to 100%.
 ## Use it from your realm
 
 ```go
-import doorlist "gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2"
+import doorlist "gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3"
 
 const organiser address = "g1..." // a host you trust
 
@@ -243,7 +244,7 @@ func Join(cur realm) {
 ```
 
 `doorlist.Token()` answers GRC721's questions (`OwnerOf`, `BalanceOf`,
-`TotalSupply`) and refuses its writes. [`r/regulars/v2`](gno/r/regulars/v2)
+`TotalSupply`) and refuses its writes. [`r/regulars/v3`](gno/r/regulars/v3)
 is a complete second realm built on this: a wall only guests checked in with
 a door code at a trusted host's event can sign. A friend admitted by hand,
 or a stranger running a door for their own party, gets nowhere.
@@ -273,7 +274,7 @@ own tests and doc comments, and importable by any realm:
 
 The tickets, escrow and attendance live in the realm, because they are
 state and money: other realms use them through the read API above, as
-`r/regulars/v2` does.
+`r/regulars/v3` does.
 
 ## Live evidence
 
@@ -281,16 +282,19 @@ Two demo accounts run the public demos, so nothing here is presented as real
 usage: the host `g1upfgp9axf4c5pcp8ztuyztqma2mqfws7xljkdj` and the guest
 `g1j4l7f4m2ry546hu0n0w0zx9xfz9z9xcw549754`.
 
-- **[Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/2)** (event 2), hosted by the demo host, is
+- **[Judges' table](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3:event/1)** (v3, event 1), hosted by the demo host, is
   the event for judges to try.
-- **[Rehearsal](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v2:event/3)** (event 3) was a 12-minute paid event
-  (0.5 GNOT, 20% no-show fee) run end to end on Onyx on 9 December 2026.
-  Every step below is a real transaction; the block numbers can be looked up
-  on any Onyx explorer.
-- **Event 1** was the first Judges' table. It was cancelled before anyone
-  took a ticket and replaced by event 2, because a setup script had added a
-  stray poll to it. The scripts now check every transaction's result, and the
-  ids and titles it changes, before sending the next one.
+- **[Rehearsal](https://onyx.testnets.gno.land/r/g1gly3c9dw3wsua4lh23eyth0xdtfpstzdmfk949/doorlist/v3:event/2)** (v3, event 2) was a 12-minute paid event
+  (0.5 GNOT, 20% no-show fee) run end to end on Onyx on 13 December 2026,
+  with the second ticket bought at the door after the start. Every step
+  below is a real transaction; the block numbers can be looked up on any
+  Onyx explorer. A first run of it, on v2 event 3 on 9 December, gave the
+  same deposits to within a few bytes.
+- **Earlier tables.** v2 event 1 was cancelled before anyone took a ticket,
+  because a setup script had added a stray poll to it; the scripts now check
+  every transaction's result, and the ids and titles it changes, before
+  sending the next one. v2 event 2 was cancelled on 13 December and moved to
+  v3, because v2 stops selling tickets once an event has started.
 
 ## Where the storage deposit goes
 
@@ -300,20 +304,24 @@ transaction also paid a 0.1 GNOT fee. Measured in the rehearsal:
 
 | Step | Block | State | Deposit | Paid by / back to |
 |---|---|---|---|---|
-| Create an event | 1730040 | +12,932 bytes | 1.29 GNOT | the host |
-| Add a session | 1730057 | +2,191 bytes | 0.22 GNOT | the host |
-| Create a poll | 1730058 | +3,234 bytes | 0.32 GNOT | the host |
-| Take a first ticket | 1730059 | +9,644 bytes | 0.96 GNOT | the guest |
-| Take a second ticket | 1730060 | +6,965 bytes | 0.70 GNOT | the guest |
-| List on the resale desk | 1730061 | +1,390 bytes | 0.14 GNOT | the holder |
-| Take the listing back | 1730062 | −1,354 bytes | 0.14 GNOT back | the holder |
-| Open the door | 1730063 | +2,020 bytes | 0.20 GNOT | the host |
-| Check in with a door code | 1730064 | +4,178 bytes | 0.42 GNOT | the guest |
-| Vote in the poll | 1730065 | +1,064 bytes | 0.11 GNOT | the guest |
-| Rate a session | 1730107 | +3,947 bytes | 0.39 GNOT | the guest |
-| Refund the unused ticket after the end | 1730306 | −6,959 bytes | 0.70 GNOT back, and 0.4 GNOT of the price | the holder |
-| Withdraw | 1730307 | no change | 0.6 GNOT paid out: the admitted ticket's 0.5 and the 0.1 no-show fee | the owner |
-| Discard the used ticket | 1730308 | −7,986 bytes | 0.80 GNOT back | the holder |
+| Create an event | 1841147 | +12,940 bytes | 1.29 GNOT | the host |
+| Add a session | 1841148 | +2,191 bytes | 0.22 GNOT | the host |
+| Create a poll | 1841149 | +3,234 bytes | 0.32 GNOT | the host |
+| Take a first ticket | 1841150 | +9,644 bytes | 0.96 GNOT | the guest |
+| List on the resale desk | 1841151 | +1,384 bytes | 0.14 GNOT | the holder |
+| Take the listing back | 1841152 | −1,354 bytes | 0.14 GNOT back | the holder |
+| Open the door | 1841153 | +2,020 bytes | 0.20 GNOT | the host |
+| Take a second ticket at the door, after the start | 1841251 | +6,959 bytes | 0.70 GNOT | the guest |
+| Check in with a door code | 1841252 | +4,178 bytes | 0.42 GNOT | the guest |
+| Vote in the poll | 1841253 | +1,064 bytes | 0.11 GNOT | the guest |
+| Rate a session | 1841254 | +3,947 bytes | 0.39 GNOT | the guest |
+| Refund the unused ticket after the end | 1841463 | −6,947 bytes | 0.69 GNOT back, and 0.4 GNOT of the price | the holder |
+| Withdraw | 1841464 | no change | 0.6 GNOT paid out: the admitted ticket's 0.5 and the 0.1 no-show fee | the owner |
+| Discard the used ticket | 1841465 | −7,986 bytes | 0.80 GNOT back | the holder |
+
+The door was opened a second time (block 1841166) because the script was
+restarted after its first run stopped at a vote sent before the check-in;
+reopening replaces the door and its state, so it adds no bytes.
 
 After these steps the event holds nothing in escrow. A first ticket costs its
 holder about 1 GNOT of deposit on top of its price, and most of it comes back
@@ -390,7 +398,7 @@ in this hackathon, and a good one; v2 took several ideas from it (GRC721
 tickets, a capped resale desk with a listing delay, a per-address cap, a
 no-show fee, `Discard`, a standing event for judges). Where the two differ:
 
-| | Doorlist v2 | Admit One v2 |
+| | Doorlist v3 | Admit One v2 |
 |---|---|---|
 | Ticket is a GRC721 token, moved only by a capped resale desk | yes | yes |
 | Listing delay, per-address cap counting resales | yes | yes |
@@ -410,9 +418,12 @@ no-show fee, `Discard`, a standing event for judges). Where the two differ:
 
 ## Tests
 
-`gno test ./p/... ./r/...` runs 56 tests and filetests across nine packages:
+`gno test ./p/... ./r/...` runs 76 tests and filetests across eleven packages:
 
-- **`r/doorlist/v2`** (16 tests, 2 filetests): validation of every event
+- **`r/doorlist/v3`** (17 tests, 2 filetests; `r/doorlist/v2` has the same
+  minus the two for sales during an event): a latecomer buying after the
+  start and checking in, sold out with no waitlist once started, nothing on
+  sale and a closed door after the end; validation of every event
   parameter; tickets as tokens, the per-address cap, waitlist promotion and
   returns; the ledger refusing transfers from its view and from the ledger
   itself; the resale desk (cap, listing delay, own listing, buyer's cap,
@@ -427,7 +438,7 @@ no-show fee, `Discard`, a standing event for judges). Where the two differ:
   exports; hand admission and co-host permissions; every page, markdown and
   table injection. The filetests reach the realm from another realm and
   try every GRC721 write the view offers, and a self-purchase on the desk.
-- **`r/doorlist`** (v1), **`r/regulars`** and **`r/regulars/v2`** (a door
+- **`r/doorlist`** (v1), **`r/regulars`**, **`r/regulars/v2`** and **`r/regulars/v3`** (a door
   check-in counts; a hand admission and a stranger's own door do not).
 - **`p/agenda`**, **`p/feedback`**: ordering across days and tracks,
   proposals, limits, copies that cannot write back; ratings that replace
@@ -448,6 +459,12 @@ transactions are on Onyx (v1, event 3).
 
 ## Versions
 
+- **v3** (2026-12-13), `…/doorlist/v3` and `r/regulars/v3`, on v2's
+  packages. v2 sold tickets only before the start, so a standing event (the
+  Judges' table) stopped selling once it began, and nobody could buy at the
+  door. v3 sells until the end; once an event has started, a full event is
+  sold out instead of offering a waitlist place. Its pages also say "1 seat"
+  and show a closed door after the end. Nothing else changed.
 - **v2** (2026-12-09), `…/doorlist/v2` with `p/doorcode/v2`. Tickets became
   GRC721 tokens with a resale desk (price cap, one-minute listing delay,
   ledger shut to any other move), a tickets-per-address limit that counts
@@ -486,7 +503,7 @@ GNOKEY_HOME=/tmp/doorlist-keys ./scripts/local-demo-v2.sh
 ```
 
 To try the door screen against gnodev, serve `web/` (`python3 -m http.server`)
-and open `door.html?realm=gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorlist/v2&event=1&chain=dev&web=http://127.0.0.1:8888`.
+and open `door.html?realm=gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/doorlist/v3&event=1&chain=dev&web=http://127.0.0.1:8888`.
 
 ## Deploy
 
@@ -506,8 +523,8 @@ gno/p/qrcode/          QR Code encoder and SVG renderer (v1 and v2 use it)
 gno/p/doorcode/        rotating door codes, v1; v2/ allows standing doors
 gno/p/agenda/          programme, tracks and talk proposals
 gno/p/feedback/        ratings and one-vote polls
-gno/r/doorlist/        the v1 realm; v2/ is the current realm (ledger.gno: GRC721 and the desk rule)
-gno/r/regulars/        example realm that reads attendance (v1; v2/ counts door check-ins)
+gno/r/doorlist/        the v1 realm; v2/, and v3/ the current realm (ledger.gno: GRC721 and the desk rule)
+gno/r/regulars/        example realm that reads attendance (v1; v2/ and v3/ count door check-ins)
 web/door.html, qr.js   the door screen (GitHub Pages)
 scripts/               local end-to-end runs and the deploy script
 docs/                  video script, captions, GIF and DoraHacks texts
