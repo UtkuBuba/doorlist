@@ -63,11 +63,14 @@ deploy "$BUILD/p/agenda"      "gno.land/p/$ADDR/agenda"      100000000ugnot
 deploy "$BUILD/p/feedback"    "gno.land/p/$ADDR/feedback"    100000000ugnot
 deploy "$BUILD/r/doorlist/v2" "gno.land/r/$ADDR/doorlist/v2" 500000000ugnot
 deploy "$BUILD/r/regulars/v2" "gno.land/r/$ADDR/regulars/v2" 100000000ugnot
+# v3: tickets on sale until the end (v1 and v2 stay on chain)
+deploy "$BUILD/r/doorlist/v3" "gno.land/r/$ADDR/doorlist/v3" 500000000ugnot
+deploy "$BUILD/r/regulars/v3" "gno.land/r/$ADDR/regulars/v3" 100000000ugnot
 
 echo "== status (\"live\" once the approver has enabled each package)"
-for p in "p/$ADDR/qrcode" "p/$ADDR/doorcode" "r/$ADDR/doorlist" "r/$ADDR/regulars" "p/$ADDR/doorcode/v2" "p/$ADDR/agenda" "p/$ADDR/feedback" "r/$ADDR/doorlist/v2" "r/$ADDR/regulars/v2"; do
+for p in "p/$ADDR/qrcode" "p/$ADDR/doorcode" "r/$ADDR/doorlist" "r/$ADDR/regulars" "p/$ADDR/doorcode/v2" "p/$ADDR/agenda" "p/$ADDR/feedback" "r/$ADDR/doorlist/v2" "r/$ADDR/regulars/v2" "r/$ADDR/doorlist/v3" "r/$ADDR/regulars/v3"; do
   printf '%-70s ' "gno.land/$p"
   "$GNOKEY" query vm/qpkgmeta_json -data "gno.land/$p" -remote "$RPC" | sed -n 's/.*"status":"\([a-z]*\)".*/\1/p'
 done
 echo
-echo "Realm pages: $WEB/r/$ADDR/doorlist (v1) and $WEB/r/$ADDR/doorlist/v2"
+echo "Realm pages: $WEB/r/$ADDR/doorlist (v1), $WEB/r/$ADDR/doorlist/v2 and $WEB/r/$ADDR/doorlist/v3"
